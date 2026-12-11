@@ -1,0 +1,15 @@
+# Seuls le code, les tests et les résultats JSON sont publiés.
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/src/
+!/scripts/
+!/tests/
+!/outputs/
+
+/outputs/gif/
+__pycache__/
+*.pyc
+.pytest_cache/
+/runs/

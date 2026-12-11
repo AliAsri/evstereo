@@ -1,0 +1,143 @@
+{
+ "test": {
+  "evenements": {
+   "reaction_moyenne": 41.381981510037114,
+   "reaction_pire": 67.40980000176933
+  },
+  "yolo": {
+   "20": {
+    "reaction_moyenne": 68.12644721970582,
+    "reaction_pire": 93.98597506310396,
+    "images_traitees": 0.9974895397489539
+   },
+   "30": {
+    "reaction_moyenne": 79.44498076952745,
+    "reaction_pire": 107.88186405692683,
+    "images_traitees": 0.8057683641279856
+   },
+   "60": {
+    "reaction_moyenne": 71.09646027750715,
+    "reaction_pire": 96.03956733926823,
+    "images_traitees": 0.40292957746478875
+   },
+   "120": {
+    "reaction_moyenne": 66.89893355650875,
+    "reaction_pire": 90.59594734485262,
+    "images_traitees": 0.20146478873239437
+   },
+   "240": {
+    "reaction_moyenne": 64.84951787100684,
+    "reaction_pire": 88.39691257532394,
+    "images_traitees": 0.10073523197836559
+   },
+   "1000": {
+    "reaction_moyenne": 63.24825699249073,
+    "reaction_pire": 86.75914272585077,
+    "images_traitees": 0.024176864309377325
+   }
+  },
+  "ssdlite": {
+   "20": {
+    "reaction_moyenne": 51.59251996831847,
+    "reaction_pire": 74.73896895302023,
+    "images_traitees": 1.0
+   },
+   "30": {
+    "reaction_moyenne": 43.685290850212866,
+    "reaction_pire": 60.65015538315945,
+    "images_traitees": 1.0
+   },
+   "60": {
+    "reaction_moyenne": 48.7087678577615,
+    "reaction_pire": 67.00722346437978,
+    "images_traitees": 0.6272583757235572
+   },
+   "120": {
+    "reaction_moyenne": 44.52476328727137,
+    "reaction_pire": 61.43904984891896,
+    "images_traitees": 0.3136566967809841
+   },
+   "240": {
+    "reaction_moyenne": 42.46291051377053,
+    "reaction_pire": 59.01979829420923,
+    "images_traitees": 0.15682834839049206
+   },
+   "1000": {
+    "reaction_moyenne": 40.88449796759564,
+    "reaction_pire": 57.30291021015009,
+    "images_traitees": 0.03763933183870662
+   }
+  }
+ },
+ "nouveau": {
+  "evenements": {
+   "reaction_moyenne": 49.148666604821706,
+   "reaction_pire": 81.8854650027788
+  },
+  "yolo": {
+   "20": {
+    "reaction_moyenne": 97.56632982267166,
+    "reaction_pire": 142.35279303361617,
+    "images_traitees": 0.937125748502994
+   },
+   "30": {
+    "reaction_moyenne": 97.46949488278469,
+    "reaction_pire": 132.62494208629224,
+    "images_traitees": 0.627254509018036
+   },
+   "60": {
+    "reaction_moyenne": 89.20692491130069,
+    "reaction_pire": 121.2705392487045,
+    "images_traitees": 0.313627254509018
+   },
+   "120": {
+    "reaction_moyenne": 84.9684189968054,
+    "reaction_pire": 116.24422567405561,
+    "images_traitees": 0.15683981960915316
+   },
+   "240": {
+    "reaction_moyenne": 82.89038546281432,
+    "reaction_pire": 113.89321927967521,
+    "images_traitees": 0.07841990980457658
+   },
+   "1000": {
+    "reaction_moyenne": 81.30916345817394,
+    "reaction_pire": 112.32546508788381,
+    "images_traitees": 0.018821784361282047
+   }
+  },
+  "ssdlite": {
+   "20": {
+    "reaction_moyenne": 57.43958458555304,
+    "reaction_pire": 80.99290062544107,
+    "images_traitees": 1.0
+   },
+   "30": {
+    "reaction_moyenne": 54.61152575214141,
+    "reaction_pire": 86.41279275064443,
+    "images_traitees": 0.978125
+   },
+   "60": {
+    "reaction_moyenne": 57.51521898108473,
+    "reaction_pire": 79.9782786247446,
+    "images_traitees": 0.5176405733186329
+   },
+   "120": {
+    "reaction_moyenne": 53.32472776460892,
+    "reaction_pire": 74.72267059940208,
+    "images_traitees": 0.25882028665931645
+   },
+   "240": {
+    "reaction_moyenne": 51.26550301862475,
+    "reaction_pire": 72.34407570998397,
+    "images_traitees": 0.12942798070296346
+   },
+   "1000": {
+    "reaction_moyenne": 49.6598329611368,
+    "reaction_pire": 70.55123580271966,
+    "images_traitees": 0.0310659696949646
+   }
+  }
+ },
+ "note": "R\u00e9action moyenne (p95) en ms ; temps de calcul mesur\u00e9s, rejou\u00e9s avec une p\u00e9riode 1000/fps ; temps de pose n\u00e9glig\u00e9."
+}
