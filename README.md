@@ -7,6 +7,17 @@ Une seule caméra décide de ce qui bouge (petit U-Net quantifié en INT8) ; la 
 objets retenus. Sur le jeu de données de conduite DSEC, la chaîne réagit en **47 ms** en moyenne (31 ms de calcul),
 de jour comme de nuit.
 
+![Chaîne finale sur la séquence de jour 13_a](media/chaine_13_a.gif)
+
+*Chaîne finale sur `zurich_city_13_a` (jour), en mode continu : événements, probabilité « mobile » du U-Net (vert :
+vérité DSEC-MOS), disparités StereoBM sur les objets, objets 3D et leur distance.*
+
+![Caméra classique + YOLO11n contre caméra événementielle](media/comparaison_13_a.gif)
+
+*Mêmes instants, même ordinateur : à gauche, l'image couleur à 20 i/s et YOLO11n ; à droite, les événements et les
+objets de la chaîne (contour blanc : vérité DSEC-MOS). YOLO11n trouve souvent plus d'objets ; la chaîne réagit plus
+vite (47 ms contre 68 ms en moyenne en test) et donne la distance.*
+
 ## La chaîne
 
 À chaque étape (mode continu : une étape repart dès la fin de la précédente) :
