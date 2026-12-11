@@ -28,6 +28,12 @@ Tous les réglages sont dans `LearnedConfig` (`src/evstereo/learned.py`) et ont 
 
 DSEC + masques DSEC-MOS, mode continu, CPU AMD Ryzen 5 PRO 7535U (6 cœurs). Fichiers : `outputs/*_int8.json`.
 
+Ces fichiers sont la **mesure de référence** (la session la plus propre), faite avant le calcul des surfaces
+temporelles sur les seules bandes. La chaîne actuelle donne **exactement les mêmes détections**
+(`outputs/*_int8_bandes.json`) ; mesurée en entier dans une autre session, où le détecteur, inchangé, était 3 ms plus
+lent, elle a donné en test 32,6 ms de calcul et 50 ms de réaction. Les temps varient de quelques ms d'une session à
+l'autre ; le gain propre des bandes est mesuré à part (ci-dessous).
+
 | | Calcul moy. | Réaction moy. (p95) | Précision | Rappel | F1 [IC 95 %] |
 |---|---|---|---|---|---|
 | Validation (`04_e`, fin de `09_b`) | 29,3 ms | 45 (69) ms | 77,0 % | 66,5 % | 71,3 % |
@@ -37,25 +43,28 @@ DSEC + masques DSEC-MOS, mode continu, CPU AMD Ryzen 5 PRO 7535U (6 cœurs). Fic
 | Séquence vierge `13_b` | 31,4 ms | 49 (81) ms | 62,8 % | 67,4 % | 65,1 % [55,7 ; 75,0] |
 
 - **Calcul** : rectification, détecteur, stéréo et objets (lecture des fichiers exclue). Postes en test : 3–4 /
-  12 / 13 / 1,6 ms.
+  12 / 13 / 1,6 ms (la stéréo compte la construction du masque, environ 3 ms).
 - **Réaction** : attente de l'étape suivante plus le calcul, soit environ 1,5 fois le calcul
   (`evaluation.continuous_reaction`) ; p95 = pire cas usuel.
 - **IC 95 %** : bootstrap par blocs d'une seconde.
 
 **Position 3D** contre la disparité LiDAR de DSEC (erreur médiane de profondeur des objets mobiles) : 4,1 % de jour
-(`04_e`), 8,6 % de nuit (`09_e`). Fichier : `outputs/profondeur_int8.json`.
+(`04_e`, validation : DSEC ne publie pas de vérité pour `13_a`), 8,6 % de nuit (`09_e`, test). Fichier : `outputs/profondeur_int8.json`.
 
 **Apport de la stéréo à la détection** (validation, `outputs/ablation/`) : exiger 5 disparités et une hauteur
 plausible fait passer la précision de 71,5 à 77,0 % (écart apparié +5,5 points [2,1 ; 9,1]).
 
-**Stéréo sur les bandes** (validation) : 6,3 ms contre 12,8 ms sur l'image entière, avec les mêmes disparités.
+**Stéréo sur les bandes** (validation, même masque, `scripts/bench_stereo.py`, `outputs/stereo_bandes.json`) : 5,8 ms
+contre 9,8 ms sur l'image entière (6,9 ms avec les bandes mais des surfaces sur toute l'image), avec les mêmes
+disparités valides aux 351 instants ; seules diffèrent les valeurs négatives, « inconnues », que StereoBM rend là où il
+ne mesure rien.
 
 **Processeur plus modeste** (validation, `outputs/coeurs/`, `evaluate.py --cores N`) : réaction 40 / 47 / 63 / 93 ms
 avec 6 / 4 / 2 / 1 cœurs, qualité inchangée. L'INT8 fait passer le détecteur de 17,1 à 11,1 ms pour −0,5 point de F1.
 
 **Face à une caméra classique** (`scripts/eval_frames.py`, `outputs/images/`) : sur le même PC, avec un même compte
 par boîtes (IoU ≥ 0,5), YOLO11n sur les images couleur à 20 i/s détecte mieux (F1 53,3 % contre 31,2 %) mais réagit
-plus lentement (68 ms contre 41 ms) ; même à 1 000 i/s simulées, il reste à 63 ms, limité par son calcul.
+plus lentement (68 ms contre 41 ms dans la même session ; 47 ms dans la mesure de référence) ; même à 1 000 i/s simulées, il reste à 63 ms, limité par son calcul.
 
 ### Limites connues
 
@@ -72,9 +81,9 @@ plus lentement (68 ms contre 41 ms) ; même à 1 000 i/s simulées, il reste à 
 | Dossier | Contenu |
 |---|---|
 | `src/evstereo/` | `io_dsec.py` (lecture de DSEC, rectification), `learned.py` (voxels, U-Net, chaîne complète), `stereo.py` (surfaces temporelles, StereoBM sur les bandes), `detection.py` (objets 3D), `evaluation.py` (métriques, réaction, bootstrap, suivi) |
-| `scripts/` | `build_mos_dataset.py`, `train_mos_unet.py`, `quantize_int8.py`, `evaluate.py`, `eval_depth_gt.py`, `eval_frames.py`, `make_gifs.py` ; outils communs dans `common.py` |
+| `scripts/` | `build_mos_dataset.py`, `train_mos_unet.py`, `quantize_int8.py`, `evaluate.py`, `eval_depth_gt.py`, `bench_stereo.py`, `eval_frames.py`, `make_gifs.py` ; outils communs dans `common.py` |
 | `tests/` | 39 tests (`pytest`) |
-| `outputs/` | Résultats JSON : `*_int8.json` (chaîne finale), `ablation/`, `coeurs/`, `images/` (caméra classique) ; les autres fichiers sont des mesures antérieures (réseau FP32) |
+| `outputs/` | Résultats JSON : `*_int8.json` (mesure de référence), `*_int8_bandes.json` (chaîne actuelle, mêmes détections), `stereo_bandes.json`, `ablation/`, `coeurs/`, `images/` (caméra classique) ; les autres fichiers sont des mesures antérieures (réseau FP32) |
 
 ## Installation
 
@@ -113,13 +122,15 @@ Les données sont lues dans le dossier donné par la variable d'environnement `E
 $py = ".venv\Scripts\python.exe"
 & $py -m pytest -q tests
 & $py scripts\build_mos_dataset.py zurich_city_04_c --offset 0          # exemples d'apprentissage (par séquence)
-& $py scripts\train_mos_unet.py                                          # apprentissage et réglages sur la validation
-& $py scripts\quantize_int8.py                                          # réseau INT8 (étalonnage sur l'apprentissage)
+& $py scripts\train_mos_unet.py --tag essai                              # apprentissage et réglages sur la validation
+& $py scripts\quantize_int8.py --model $env:EVSTEREO_DATA\models\unet_mos_essai.pt   # réseau INT8 (étalonnage sur l'apprentissage)
 & $py scripts\evaluate.py --split val --out runs\validation.json        # qualité et latence
 & $py scripts\evaluate.py --split test --out runs\test.json
 & $py scripts\eval_depth_gt.py --out runs\profondeur.json               # précision 3D contre le LiDAR
+& $py scripts\bench_stereo.py --out runs\stereo_bandes.json             # stéréo : image entière ou bandes
 & $py scripts\make_gifs.py --seq zurich_city_13_a --out demo.gif         # animation d'une séquence
 ```
 
 Options utiles de `evaluate.py` : `--fp32` (réseau non quantifié), `--cores N` (N cœurs physiques),
-`--ablation hauteur|3d` (sans les règles stéréo).
+`--ablation hauteur|3d` (sans les règles stéréo). `--cores` n'existe que sous Windows.
+`train_mos_unet.py` et `quantize_int8.py` refusent d'écraser un modèle existant, sauf avec `--force`.

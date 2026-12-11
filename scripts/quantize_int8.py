@@ -2,9 +2,10 @@
 
 Étalonnage sur les entrées réelles du réseau prises dans les séquences d'apprentissage seulement (25 instants
 annotés par séquence, répartis régulièrement), jamais sur la validation ni sur le test. Écrit le modèle
-``<modèle>_int8.xml`` (format OpenVINO) à côté du modèle PyTorch ; ``evaluate.py --int8`` l'utilise.
+``<modèle>_int8.xml`` (format OpenVINO) à côté du modèle PyTorch ; ``evaluate.py`` l'utilise par défaut (``--fp32`` :
+réseau non quantifié). Refuse d'écraser un modèle INT8 existant, sauf avec ``--force``.
 
-    python scripts/quantize_int8.py
+    python scripts/quantize_int8.py --model <modèles>/unet_mos_essai.pt
 """
 
 from __future__ import annotations
@@ -51,12 +52,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=str(MODELS / "unet_mos_EP_12seq.pt"))
     ap.add_argument("--per-seq", type=int, default=25)
+    ap.add_argument("--force", action="store_true", help="écrase le modèle INT8 s'il existe")
     a = ap.parse_args()
+    out = Path(a.model).with_name(Path(a.model).stem + "_int8.xml")
+    if out.exists() and not a.force:
+        raise SystemExit(f"{out} existe déjà : --force pour l'écraser")
     samples = calibration_inputs(a.model, a.per_seq)
     net = LearnedStereoPipeline(a.model, None, 1.0).net.to(memory_format=torch.contiguous_format)
     ovm = ov.convert_model(net, example_input=torch.from_numpy(samples[0]))
     q = nncf.quantize(ovm, nncf.Dataset(samples), subset_size=len(samples))
-    out = Path(a.model).with_name(Path(a.model).stem + "_int8.xml")
     ov.save_model(q, out)
     print("écrit :", out)
 

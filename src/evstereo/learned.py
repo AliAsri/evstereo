@@ -140,7 +140,7 @@ class LearnedResult:
     moving: np.ndarray              # (H, W) pixels actifs signalés mobiles
     disp: np.ndarray                # (H, W) disparité mesurée sur ces pixels (0 = inconnue)
     objects: list[Object3D]
-    n_active: int                   # pixels actifs (au moins un événement gauche dans la fenêtre stéréo)
+    n_active: int                   # pixels actifs (au moins un événement gauche dans la fenêtre de 10 ms, ``evl``)
     n_matched: int                  # pixels avec une disparité valide (finie et > 0)
     times_ms: dict                  # « detecteur », « stereo », « objets »
     n_query: int = 0                # pixels du masque (où la disparité est cherchée)

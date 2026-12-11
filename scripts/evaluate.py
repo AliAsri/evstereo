@@ -115,6 +115,9 @@ def speed_recall(rows) -> list:
 def limit_cores(n: int) -> None:
     """Simule un processeur de ``n`` cœurs : processus attaché à un fil logique de chacun des ``n`` premiers cœurs
     physiques (Windows, 2 fils logiques par cœur sur ce PC), et ``n`` fils pour numba, OpenCV et OpenVINO."""
+    import sys
+    if sys.platform != "win32":
+        raise SystemExit("--cores n'est disponible que sous Windows (affinité par SetProcessAffinityMask)")
     import ctypes
     import cv2
     import numba

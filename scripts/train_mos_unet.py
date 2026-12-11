@@ -8,8 +8,9 @@ Protocole : apprentissage sur ``TRAIN`` (12 séquences, dont les 70 % initiaux d
 validation (``04_e`` et dernier quart de ``09_b``) par le F1 objet. Le test est fait à part (``evaluate.py``).
 
 Usage :
-    python scripts/train_mos_unet.py                     # réécrit models/unet_mos_EP_12seq.pt et outputs/unet_mos_EP_12seq.json
-    python scripts/train_mos_unet.py --tag essai --epochs 1 --train "zurich_city_04_b@0:0.1"
+    python scripts/train_mos_unet.py --tag essai         # écrit models/unet_mos_essai.pt et outputs/unet_mos_essai.json
+    python scripts/train_mos_unet.py --tag essai --epochs 1 --train "zurich_city_04_b@0:0.1" --force
+Refuse d'écraser un modèle existant (dont le réseau de référence, ``--tag EP_12seq``), sauf avec ``--force``.
 """
 
 from __future__ import annotations
@@ -126,7 +127,11 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--lr", type=float, default=2e-3)
     ap.add_argument("--tag", default="EP_12seq", help="fichiers de sortie : models/unet_mos_<tag>.pt, outputs/unet_mos_<tag>.json")
+    ap.add_argument("--force", action="store_true", help="écrase le modèle et ses résultats s'ils existent")
     a = ap.parse_args()
+    out = MODELS / f"unet_mos_{a.tag}.pt"
+    if out.exists() and not a.force:
+        raise SystemExit(f"{out} existe déjà : choisir un autre --tag, ou --force pour l'écraser")
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     tr = files_of(a.train)
     print(f"apprentissage : {len(tr)} exemples")
@@ -156,7 +161,7 @@ def main() -> None:
     res = dict(options=dict(epoques=a.epochs, lr=a.lr, seed=a.seed), apprentissage=a.train, validation=a.val,
                historique=hist, retenu=sel, grille=grid, parametres=sum(p.numel() for p in model.parameters()))
     MODELS.mkdir(exist_ok=True)
-    torch.save(model.state_dict(), MODELS / f"unet_mos_{a.tag}.pt")
+    torch.save(model.state_dict(), out)
     save_json(OUTPUTS / f"unet_mos_{a.tag}.json", res)
 
 

@@ -74,7 +74,8 @@ def match_bm_strips(evl: Events, evr: Events, t_ref_us: int, moving: np.ndarray,
     (uint8) des deux vues, calculé sur la boîte de chaque groupe de pixels (même regroupement que
     ``detect_objects``), élargie de ``d_max`` à gauche (recherche le long de la ligne) et d'un demi-bloc autour.
     Sans test d'unicité ni de texture : la disparité de l'objet est le mode de ses pixels (``detect_objects``).
-    Sur les pixels du masque, identique au calcul sur l'image entière dans 98–99,9 % des cas (bords des boîtes)."""
+    Sur les pixels du masque, disparités valides (> 0) identiques au calcul sur l'image entière (validation, 351 instants :
+    ``scripts/bench_stereo.py``) ; seules diffèrent les valeurs ≤ 0, inconnues, là où StereoBM ne mesure rien."""
     out = np.zeros(moving.shape, np.float32)
     if not moving.any():
         return out
