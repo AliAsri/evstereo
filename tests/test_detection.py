@@ -37,6 +37,14 @@ def test_min_disp():
     assert len(detect_objects(moving, disp, cam, B, min_disp=5)) == 1
 
 
+def test_object_at_disparity_limit_is_flagged():
+    cam, B = Camera(500.0, 500.0, 320.0, 240.0), 0.5
+    moving = np.zeros((480, 640), bool); moving[100:120, 100:120] = True
+    for d, flagged in ((74.0, False), (77.0, True)):                         # plage cherchée : 0 à 79 px
+        obj, = detect_objects(moving, np.where(moving, d, 0).astype(np.float32), cam, B)
+        assert obj.at_limit == flagged
+
+
 def _detect_reference(moving, disp, cam, B, dilate_px=7, min_px=40, min_disp=None):
     """Version d'origine (composantes parcourues sur toute l'image), pour vérifier la version par boîtes."""
     import cv2

@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 from numba import njit, prange
 
+from .detection import D_MAX, DILATE_PX
 from .io_dsec import HEIGHT, WIDTH, Events
 
 
@@ -69,7 +70,7 @@ def time_surface(ev: Events, t_ref_us: int, tau_us: float = 30_000.0, height: in
 
 
 def match_bm_strips(evl: Events, evr: Events, t_ref_us: int, moving: np.ndarray, tau_us: float = 30000.0,
-                    block: int = 19, d_max: int = 80, dilate_px: int = 7) -> np.ndarray:
+                    block: int = 19, d_max: int = D_MAX, dilate_px: int = DILATE_PX) -> np.ndarray:
     """Disparité (H, W), 0 = inconnue, sur les pixels de ``moving`` : StereoBM (OpenCV) sur les surfaces temporelles
     (uint8) des deux vues, calculé sur la boîte de chaque groupe de pixels (même regroupement que
     ``detect_objects``), élargie de ``d_max`` à gauche (recherche le long de la ligne) et d'un demi-bloc autour.

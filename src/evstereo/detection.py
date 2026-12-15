@@ -16,6 +16,7 @@ import numpy as np
 from .io_dsec import Camera
 
 DILATE_PX = 7   # côté (px) du carré de dilatation qui regroupe les pixels signalés en objets
+D_MAX = 80      # disparités cherchées par la stéréo : 0 à D_MAX − 1 (px)
 
 
 def mode_disparity(d: np.ndarray) -> float:
@@ -33,6 +34,7 @@ class Object3D:
     mask: np.ndarray                 # pixels signalés de l'objet (H, W)
     disp: float                      # disparité de l'objet (px)
     xyz: np.ndarray                  # position 3D du centre (m, repère caméra gauche rectifiée)
+    at_limit: bool = False           # disparité dans les 5 derniers px de la plage : l'objet est à cette distance ou plus près
 
 
 def group_masks(moving: np.ndarray, min_px: int, dilate_px: int = DILATE_PX) -> list[np.ndarray]:
@@ -46,7 +48,8 @@ def group_masks(moving: np.ndarray, min_px: int, dilate_px: int = DILATE_PX) -> 
 
 def detect_objects(moving: np.ndarray, disp: np.ndarray, cam: Camera, baseline_m: float,
                    dilate_px: int = DILATE_PX, min_px: int = 20, min_disp: int | None = None,
-                   max_height_m: float | None = None, min_obj_disp: float = 0.0) -> list[Object3D]:
+                   max_height_m: float | None = None, min_obj_disp: float = 0.0,
+                   d_max: int = D_MAX) -> list[Object3D]:
     """``moving`` : pixels signalés mobiles ; ``disp`` : carte de disparité (0 = inconnue) ;
     ``min_disp`` : disparités connues requises par objet (défaut : la moitié de ``min_px``) ;
     ``max_height_m`` : objet écarté si son centre est à plus de cette hauteur au-dessus de la caméra (axe y vers le
@@ -54,7 +57,9 @@ def detect_objects(moving: np.ndarray, disp: np.ndarray, cam: Camera, baseline_m
     arbre, ou une disparité presque nulle (profondeur absurde) ; None ou 0 : pas de filtre ;
     ``min_obj_disp`` : la position 3D est recalculée avec les seules disparités ≥ ce seuil (px) s'il en reste
     ``min_disp`` (une disparité de 1–3 px est souvent un faux appariement, qui place l'objet très loin) ; le test de
-    hauteur utilise la disparité de toutes les valeurs, ce qui écarte aussi ces objets à profondeur absurde."""
+    hauteur utilise la disparité de toutes les valeurs, ce qui écarte aussi ces objets à profondeur absurde ;
+    ``d_max`` : plage de la stéréo, pour signaler les objets à sa limite (``at_limit``). Un objet nettement plus proche
+    que la limite n'est pas toujours signalé : ses faux appariements peuvent tomber n'importe où dans la plage."""
     k = np.ones((dilate_px, dilate_px), np.uint8)
     n, lab, stats, _ = cv2.connectedComponentsWithStats(cv2.dilate(moving.astype(np.uint8), k), connectivity=8)
     need = min_px // 2 if min_disp is None else min_disp
@@ -85,7 +90,7 @@ def detect_objects(moving: np.ndarray, disp: np.ndarray, cam: Camera, baseline_m
             if d2.size >= max(need, 1) and d2.size < d.size:   # max(…, 1) : cas min_disp = 0 (ablation)
                 dm = mode_disparity(d2)
                 xyz = _point(cam, baseline_m, u, v, dm)
-        out.append(Object3D((x, y, w, h), m, dm, xyz))
+        out.append(Object3D((x, y, w, h), m, dm, xyz, dm >= d_max - 5))
     return out
 
 

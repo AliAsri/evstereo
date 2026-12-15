@@ -163,6 +163,7 @@ def test_default_config():
     assert (c.threshold, c.min_px, c.min_peak, c.min_disp) == (0.3, 20, 0.95, 5)
     assert (c.max_height_m, c.min_obj_disp) == (4.0, 4.0)
     assert (c.row0, c.stereo_us, c.bm_block) == (60, 30000, 19)
+    assert (c.d_max, c.dilate_px) == (80, 7)
 
 
 def test_bm_strips_finds_object_disparity():

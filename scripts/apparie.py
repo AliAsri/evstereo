@@ -1,11 +1,21 @@
 """Écart apparié (chaîne − variante) de précision, rappel et F1 sur la validation, bootstrap par blocs d'une seconde
-(20 étapes) : les mêmes blocs sont tirés pour les deux variantes, évaluées sur les mêmes instants."""
+(20 étapes) : les mêmes blocs sont tirés pour les deux variantes, évaluées sur les mêmes instants.
+
+    python scripts/apparie.py --out runs/ecarts_apparies.json
+"""
+from common import OUTPUTS, save_json  # en premier
+
+import argparse
 import json
+
 import numpy as np
 
+ap = argparse.ArgumentParser()
+ap.add_argument("--out", required=True)
+a_ = ap.parse_args()
 SEQS = ["zurich_city_04_e", "zurich_city_09_b"]
-load = lambda f: [np.asarray(json.load(open(f, encoding="utf8"))[s]["comptes_par_etape"], float)[:, :4] for s in SEQS]
-ref = load("outputs/validation_int8_bandes.json")
+load = lambda f: [np.asarray(json.loads((OUTPUTS / f).read_text("utf-8"))[s]["comptes_par_etape"], float)[:, :4] for s in SEQS]
+ref = load("validation_int8_bandes.json")
 
 
 def scores(c):
@@ -15,7 +25,7 @@ def scores(c):
 
 out = {}
 for nom in ["sans_hauteur", "sans_3d"]:
-    var = load(f"outputs/ablation/val_{nom}.json")
+    var = load(f"ablation/val_{nom}.json")
     rng = np.random.default_rng(0)
     ta, tb = np.zeros((2000, 4)), np.zeros((2000, 4))
     for a, b in zip(ref, var):
@@ -31,4 +41,4 @@ for nom in ["sans_hauteur", "sans_3d"]:
     out[nom] = {k: dict(ecart=round(float(obs[i]), 2), ic95=[round(float(v), 2) for v in np.percentile(d[:, i], [2.5, 97.5])])
                 for i, k in enumerate(["precision", "rappel", "f1"])}
     print(nom, out[nom])
-json.dump(out, open("outputs/ablation/ecarts_apparies.json", "w", encoding="utf8"), indent=1)
+save_json(a_.out, out)

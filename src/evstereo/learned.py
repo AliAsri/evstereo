@@ -22,7 +22,7 @@ import torch.nn.functional as F
 from numba import get_num_threads, njit, prange
 from scipy.special import expit
 
-from .detection import DILATE_PX, Object3D, detect_objects
+from .detection import D_MAX, DILATE_PX, Object3D, detect_objects
 from .io_dsec import HEIGHT, WIDTH, Camera, Events
 from .stereo import match_bm_strips
 
@@ -133,6 +133,8 @@ class LearnedConfig:
     row0: int = 60                  # réseau limité aux lignes ≥ 2·row0 de l'image (au-dessus : probabilité 0)
     stereo_us: int = 30000          # fenêtre d'événements (et τ) des surfaces temporelles de la stéréo
     bm_block: int = 19              # côté du bloc de StereoBM (px)
+    d_max: int = D_MAX              # disparités cherchées : 0 à d_max − 1 (multiple de 16)
+    dilate_px: int = DILATE_PX      # dilatation du regroupement des pixels (masque, stéréo et objets)
 
 
 @dataclass
@@ -226,7 +228,7 @@ class LearnedStereoPipeline:
         moving = np.zeros((HEIGHT, WIDTH), bool)
         moving[yi[query], xi[query]] = True
         if self.cfg.min_peak > 0:
-            moving = keep_confident(moving, prob, self.cfg.min_peak)
+            moving = keep_confident(moving, prob, self.cfg.min_peak, self.cfg.dilate_px)
             query &= moving[yi, xi]
         return xi, yi, query, moving
 
@@ -243,12 +245,14 @@ class LearnedStereoPipeline:
         disp = np.zeros((HEIGHT, WIDTH), np.float32)
         n_query = n_matched = 0
         if query.any():
-            disp = match_bm_strips(*ev_stereo, t_ref, moving, tau_us=c.stereo_us, block=c.bm_block)
+            disp = match_bm_strips(*ev_stereo, t_ref, moving, tau_us=c.stereo_us, block=c.bm_block,
+                                   d_max=c.d_max, dilate_px=c.dilate_px)
             n_query, n_matched = int(moving.sum()), int((disp > 0).sum())
         T["stereo"] = 1000 * (time.perf_counter() - tic)
         tic = time.perf_counter()
-        objects = detect_objects(moving, disp, self.cam, self.B, min_px=c.min_px, min_disp=c.min_disp,
-                                 max_height_m=c.max_height_m, min_obj_disp=c.min_obj_disp)
+        objects = detect_objects(moving, disp, self.cam, self.B, dilate_px=c.dilate_px, min_px=c.min_px,
+                                 min_disp=c.min_disp, max_height_m=c.max_height_m, min_obj_disp=c.min_obj_disp,
+                                 d_max=c.d_max)
         T["objets"] = 1000 * (time.perf_counter() - tic)
         act = np.zeros(HEIGHT * WIDTH, bool)                     # pixels actifs (diagnostic, hors chronomètre)
         act[yi * WIDTH + xi] = True

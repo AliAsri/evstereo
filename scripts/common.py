@@ -51,6 +51,17 @@ class Seq:
                 (since(ev50, t1 - cfg.stereo_us), self.events("right", t1 - cfg.stereo_us, t1)),
                 self.events("left", t1 - 150000, t1 - 100000))
 
+    def timed_inputs(self, t1: int, cfg) -> tuple:
+        """Comme ``step_inputs``, et le temps (ms) de rectification des deux fenêtres de l'étape, chronométré comme
+        dans ``evaluate.py`` (lecture exclue ; grille passée non comptée : déjà rectifiée 100 ms plus tôt)."""
+        import time
+        raw50, rawr = self.slicers["left"].get(t1 - 50000, t1), self.slicers["right"].get(t1 - cfg.stereo_us, t1)
+        tic = time.perf_counter()
+        ev50, evr = rectify(raw50, self.maps["left"]), rectify(rawr, self.maps["right"])
+        ms = 1000 * (time.perf_counter() - tic)
+        return (ev50, since(ev50, t1 - 10000), (since(ev50, t1 - cfg.stereo_us), evr),
+                self.events("left", t1 - 150000, t1 - 100000)), ms
+
     def close(self) -> None:
         for s in self.slicers.values():
             s.close()

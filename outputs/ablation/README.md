@@ -5,7 +5,7 @@ un objet n'est retenu que s'il a au moins 5 disparités mesurées (exigence 3D),
 au-dessus de la caméra (filtre de hauteur). Le test et 13_b n'ont pas été regardés.
 
 Commandes : `python scripts/evaluate.py --split val --ablation hauteur|3d --out outputs/ablation/val_sans_<…>.json`,
-puis `python outputs/ablation/apparie.py` (écarts appariés, bootstrap par blocs d'une seconde, mêmes blocs).
+puis `python scripts/apparie.py --out <json>` (écarts appariés, bootstrap par blocs d'une seconde, mêmes blocs).
 Référence : `outputs/validation_int8_bandes.json` (chaîne actuelle ; détections identiques à `validation_int8.json`).
 
 | Variante | Précision | Rappel | F1 | Objets / étape |

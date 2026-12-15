@@ -3,7 +3,8 @@ réel) ; réaction affichée ≈ 1,5 × calcul (``evaluation.continuous_reaction
 
 Quatre panneaux : événements | probabilité du U-Net + vérité DSEC-MOS | disparité (StereoBM sur les bandes des
 objets) | objets 3D ; avec ``--gt``, la profondeur vraie (LiDAR, une image sur deux) est affichée sous chaque objet.
-Le temps affiché est le calcul de l'étape mesuré dans ce script (dessin exclu ; PC non dédié). Extrait montré : les
+Le temps affiché est le calcul de l'étape mesuré dans ce script, rectification comprise comme dans ``evaluate.py``
+(lecture et dessin exclus ; PC non dédié). Extrait montré : les
 ``--n`` étapes consécutives où la vérité DSEC-MOS a le plus de pixels mobiles (choix fait sur la vérité seule, pas
 sur les sorties de la chaîne).
 
@@ -107,7 +108,7 @@ def draw_objects(p, objects, scale, gt_mask, depth_fn=None):
         col = GREEN if ok else ORANGE
         box = [x * scale, y * scale, (x + w) * scale, (y + h) * scale]
         d.rectangle(box, outline=col, width=2)
-        txt = f"{fr(o.xyz[2])} m"
+        txt = f"{'≤ ' if o.at_limit else ''}{fr(o.xyz[2])} m"     # limite de la plage de disparité
         if depth_fn is not None:
             z = depth_fn(o.mask)
             txt += f" (vrai {fr(z)})" if z is not None else ""
@@ -139,6 +140,21 @@ def busiest(masks, n):
     return int(np.argmax(c))
 
 
+def save_animation(frames, out, colors: int) -> None:
+    """GIF (palette commune de ``colors`` couleurs) ou, si ``out`` finit par ``.webp``, WebP : bien plus léger."""
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    opts = dict(save_all=True, duration=50, loop=0)
+    if out.suffix == ".webp":
+        frames[0].save(out, append_images=frames[1:], quality=25, method=4, **opts)
+    else:
+        pal = Image.fromarray(np.vstack([np.asarray(frames[k]) for k in np.linspace(0, len(frames) - 1, 6).astype(int)]))
+        pal = pal.quantize(colors=colors, method=Image.Quantize.MEDIANCUT)
+        gif = [fm.quantize(palette=pal, dither=Image.Dither.NONE) for fm in frames]
+        gif[0].save(out, append_images=gif[1:], optimize=True, **opts)
+    print(f"{out} : {len(frames)} images, {out.stat().st_size / 1e6:.1f} Mo")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--seq", required=True)
@@ -148,7 +164,7 @@ def main() -> None:
     ap.add_argument("--scale", type=float, default=0.6)
     ap.add_argument("--model", default=str(MODELS / "unet_mos_EP_12seq.pt"))
     ap.add_argument("--fp32", action="store_true", help="réseau non quantifié (défaut : INT8, scripts/quantize_int8.py)")
-    ap.add_argument("--out", required=True, help="fichier GIF")
+    ap.add_argument("--out", required=True, help="fichier .gif ou .webp")
     a = ap.parse_args()
 
     sq = open_seq(a.seq)
@@ -158,7 +174,7 @@ def main() -> None:
     masks = [f for f in sorted((MASKS / a.seq).glob("*.png")) if int(f.stem) + 1 < len(ts)]
     s0 = busiest(masks, a.n) if a.start is None else a.start
     masks = masks[s0:s0 + a.n]
-    kind = f"{'test' if a.seq in ('zurich_city_13_a', 'zurich_city_09_e') else 'validation'}, "            f"{'nuit' if '09' in a.seq else 'jour'}"
+    kind = f"{'test' if a.seq in ('zurich_city_13_a', 'zurich_city_09_e') else 'validation'}, {'nuit' if '09' in a.seq else 'jour'}"
     PW, PH = int(WIDTH * a.scale), int(HEIGHT * a.scale)
 
     t_first = int(ts[int(masks[0].stem) + 1])
@@ -167,11 +183,11 @@ def main() -> None:
     frames = []
     for n, f in enumerate(masks):
         t1 = int(ts[int(f.stem) + 1])
-        ev50, evl, evs, old = sq.step_inputs(t1, cfg)
+        (ev50, evl, evs, old), rect = sq.timed_inputs(t1, cfg)
         gt = mos_gt(f)
         r = pipe.step(ev50, evl, evs, t1, old)
         T = r.times_ms
-        total = sum(T.values())
+        total = rect + sum(T.values())
         gray = events_gray(evl)
         depth_fn = None
         if a.gt and t1 in lidar:                                 # LiDAR à 10 Hz : une image sur deux
@@ -192,7 +208,8 @@ def main() -> None:
         frame = Image.new("RGB", (2 * PW, 2 * PH + 50))
         frame.paste(header(2 * PW, [f"{a.seq} ({kind}) — t = {fr((t1 - t_first) / 1e6)} s — mode continu, "
                                     f"réaction ≈ {fr(1.5 * total, 0)} ms",
-                                    f"calcul de l'étape : {fr(total, 0)} ms (détecteur {fr(T['detecteur'], 0)} · "
+                                    f"calcul de l'étape : {fr(total, 0)} ms (rectification {fr(rect, 0)} · "
+                                    f"détecteur {fr(T['detecteur'], 0)} · "
                                     f"stéréo {fr(T['stereo'], 0)} · objets {fr(T['objets'], 0)})"
                                     f" — {len(r.objects)} objet(s)"]), (0, 0))
         for k, p in enumerate((p1, p2, p3, p4)):
@@ -201,13 +218,8 @@ def main() -> None:
         print(f"\r{a.seq} : image {n + 1}/{len(masks)}", end="", flush=True)
     print()
     sq.close()
-    pal = Image.fromarray(np.vstack([np.asarray(frames[k]) for k in np.linspace(0, len(frames) - 1, 6).astype(int)]))
-    pal = pal.quantize(colors=160, method=Image.Quantize.MEDIANCUT)
-    gif = [fm.quantize(palette=pal, dither=Image.Dither.NONE) for fm in frames]
-    out = Path(a.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    gif[0].save(out, save_all=True, append_images=gif[1:], duration=50, loop=0, optimize=True)
-    print(f"{out} : {len(gif)} images, {out.stat().st_size / 1e6:.1f} Mo (étapes {s0} à {s0 + len(gif) - 1})")
+    save_animation(frames, a.out, 160)
+    print(f"étapes {s0} à {s0 + len(frames) - 1}")
 
 
 if __name__ == "__main__":

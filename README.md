@@ -7,12 +7,12 @@ Une seule caméra décide de ce qui bouge (petit U-Net quantifié en INT8) ; la 
 objets retenus. Sur le jeu de données de conduite DSEC, la chaîne réagit en **47 ms** en moyenne (31 ms de calcul),
 de jour comme de nuit.
 
-![Chaîne finale sur la séquence de jour 13_a](media/chaine_13_a.gif)
+![Chaîne finale sur la séquence de jour 13_a](media/chaine_13_a.webp)
 
 *Chaîne finale sur `zurich_city_13_a` (jour), en mode continu : événements, probabilité « mobile » du U-Net (vert :
 vérité DSEC-MOS), disparités StereoBM sur les objets, objets 3D et leur distance.*
 
-![Caméra classique + YOLO11n contre caméra événementielle](media/comparaison_13_a.gif)
+![Caméra classique + YOLO11n contre caméra événementielle](media/comparaison_13_a.webp)
 
 *Mêmes instants, même ordinateur : à gauche, l'image couleur à 20 i/s et YOLO11n ; à droite, les événements et les
 objets de la chaîne (contour blanc : vérité DSEC-MOS). YOLO11n trouve souvent plus d'objets ; la chaîne réagit plus
@@ -82,7 +82,9 @@ plus lentement (68 ms contre 41 ms dans la même session ; 47 ms dans la mesure 
 - Un tiers des objets qui apparaissent ne sont jamais détectés (près de la moitié de nuit) ; le rappel baisse pour
   les objets rapides dans l'image.
 - La chaîne signale les pixels actifs des objets, pas leur forme complète (IoU pixel 29,9 %).
-- Disparités cherchées de 0 à 79 px : un objet à moins d'environ 4,4 m ne peut pas être placé.
+- Disparités cherchées de 0 à 79 px : un objet à moins d'environ 4,4 m ne peut pas être placé. Un objet mesuré dans
+  les 5 derniers pixels de la plage est signalé (`Object3D.at_limit`, « ≤ » devant sa distance dans les animations) ; un
+  objet nettement plus proche peut échapper à ce signal et recevoir une distance fausse.
 - La validation est proche de l'apprentissage ; le test a été consulté plusieurs fois au cours du développement, d'où
   la séquence `13_b`, gardée de côté et mesurée selon un protocole écrit d'avance (`outputs/protocole_test_13_b.md`).
 - Temps mesurés sur un PC portable non dédié : ils varient de quelques ms d'une session à l'autre.
@@ -92,8 +94,8 @@ plus lentement (68 ms contre 41 ms dans la même session ; 47 ms dans la mesure 
 | Dossier | Contenu |
 |---|---|
 | `src/evstereo/` | `io_dsec.py` (lecture de DSEC, rectification), `learned.py` (voxels, U-Net, chaîne complète), `stereo.py` (surfaces temporelles, StereoBM sur les bandes), `detection.py` (objets 3D), `evaluation.py` (métriques, réaction, bootstrap, suivi) |
-| `scripts/` | `build_mos_dataset.py`, `train_mos_unet.py`, `quantize_int8.py`, `evaluate.py`, `eval_depth_gt.py`, `bench_stereo.py`, `eval_frames.py`, `make_gifs.py` ; outils communs dans `common.py` |
-| `tests/` | 39 tests (`pytest`) |
+| `scripts/` | `build_mos_dataset.py`, `train_mos_unet.py`, `quantize_int8.py`, `evaluate.py`, `eval_depth_gt.py`, `bench_stereo.py`, `eval_frames.py`, `apparie.py` (écarts de l'ablation), `make_gifs.py`, `make_gif_compare.py` ; outils communs dans `common.py` |
+| `tests/` | 40 tests (`pytest`) |
 | `outputs/` | Résultats JSON : `*_int8.json` (mesure de référence), `*_int8_bandes.json` (chaîne actuelle, mêmes détections), `stereo_bandes.json`, `ablation/`, `coeurs/`, `images/` (caméra classique) ; les autres fichiers sont des mesures antérieures (réseau FP32) |
 
 ## Installation
@@ -139,9 +141,14 @@ $py = ".venv\Scripts\python.exe"
 & $py scripts\evaluate.py --split test --out runs\test.json
 & $py scripts\eval_depth_gt.py --out runs\profondeur.json               # précision 3D contre le LiDAR
 & $py scripts\bench_stereo.py --out runs\stereo_bandes.json             # stéréo : image entière ou bandes
-& $py scripts\make_gifs.py --seq zurich_city_13_a --out demo.gif         # animation d'une séquence
+& $py scripts\make_gifs.py --seq zurich_city_13_a --n 80 --out media\chaine_13_a.webp               # animations du README (.webp ou .gif)
+& $py scripts\make_gif_compare.py --seq zurich_city_13_a --n 80 --out media\comparaison_13_a.webp
 ```
 
 Options utiles de `evaluate.py` : `--fp32` (réseau non quantifié), `--cores N` (N cœurs physiques),
 `--ablation hauteur|3d` (sans les règles stéréo). `--cores` n'existe que sous Windows.
 `train_mos_unet.py` et `quantize_int8.py` refusent d'écraser un modèle existant, sauf avec `--force`.
+
+## Licence
+
+Code sous licence MIT (`LICENSE`). Les données DSEC et DSEC-MOS et les bibliothèques gardent leurs propres licences.
