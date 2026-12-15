@@ -27,11 +27,10 @@ from PIL import Image, ImageDraw
 from eval_frames import RGB, Detector, rect1_to_rect0, to_event_boxes
 from evstereo.io_dsec import HEIGHT, WIDTH
 from evstereo.learned import LearnedConfig, LearnedStereoPipeline
-from make_gifs import (GREEN, ORANGE, WHITE, busiest, draw_objects, events_gray, font, fr, header, outline,
+from make_gifs import (CYAN, GREEN, ORANGE, WHITE, busiest, draw_objects, events_gray, font, fr, header, outline,
                        panel, save_animation)
 
 YOLO_SCORE = 0.4                                   # seuil choisi sur la validation (eval_frames.py --choose)
-CYAN = (60, 200, 255)
 
 
 def draw_boxes(p, boxes, labels, scale, gt):

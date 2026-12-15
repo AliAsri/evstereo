@@ -98,6 +98,7 @@ def test_timing_stats():
 def test_continuous_reaction():
     r = continuous_reaction([40.0] * 50)                  # calcul constant : c/2 d'attente + c de calcul
     assert np.isclose(r["reaction_moyenne"], 60.0) and np.isclose(r["reaction_pire"], 80.0)
+    assert np.isclose(r["reaction_p95"], 78.0, atol=0.01)             # uniforme entre 40 et 80 ms
     r = continuous_reaction([20.0, 60.0, 20.0, 60.0, 20.0])
     a = np.array([20.0, 60.0, 20.0, 60.0]); b = np.array([60.0, 20.0, 60.0, 20.0])
     assert np.isclose(r["reaction_moyenne"], (a * (a / 2 + b)).sum() / a.sum())

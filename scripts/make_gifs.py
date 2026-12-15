@@ -28,7 +28,7 @@ from PIL import Image, ImageDraw, ImageFont
 from evstereo.io_dsec import HEIGHT, WIDTH, load_disparity
 from evstereo.learned import LearnedConfig, LearnedStereoPipeline
 
-GREEN, ORANGE, WHITE = (60, 230, 90), (255, 150, 30), (255, 255, 255)
+GREEN, ORANGE, CYAN, WHITE = (60, 230, 90), (255, 150, 30), (60, 200, 255), (255, 255, 255)
 DMAX = 50.0                                    # échelle de couleur des disparités (px)
 
 
@@ -150,6 +150,7 @@ def save_animation(frames, out, colors: int) -> None:
     else:
         pal = Image.fromarray(np.vstack([np.asarray(frames[k]) for k in np.linspace(0, len(frames) - 1, 6).astype(int)]))
         pal = pal.quantize(colors=colors, method=Image.Quantize.MEDIANCUT)
+        pal.putpalette(pal.getpalette()[:3 * colors] + [*GREEN, *ORANGE, *CYAN, *WHITE])   # couleurs des boîtes exactes
         gif = [fm.quantize(palette=pal, dither=Image.Dither.NONE) for fm in frames]
         gif[0].save(out, append_images=gif[1:], optimize=True, **opts)
     print(f"{out} : {len(frames)} images, {out.stat().st_size / 1e6:.1f} Mo")
@@ -174,7 +175,8 @@ def main() -> None:
     masks = [f for f in sorted((MASKS / a.seq).glob("*.png")) if int(f.stem) + 1 < len(ts)]
     s0 = busiest(masks, a.n) if a.start is None else a.start
     masks = masks[s0:s0 + a.n]
-    kind = f"{'test' if a.seq in ('zurich_city_13_a', 'zurich_city_09_e') else 'validation'}, {'nuit' if '09' in a.seq else 'jour'}"
+    role = {"13_a": "test", "09_e": "test", "13_b": "gardée de côté", "04_e": "validation"}.get(a.seq[-4:], "apprentissage")
+    kind = f"{role}, {'nuit' if '09' in a.seq else 'jour'}"
     PW, PH = int(WIDTH * a.scale), int(HEIGHT * a.scale)
 
     t_first = int(ts[int(masks[0].stem) + 1])

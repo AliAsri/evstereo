@@ -15,8 +15,9 @@ PyTorch FP32). Classes gardées : personne, vélo, voiture, moto, bus, camion. L
 - **Compte** (identique pour toutes les méthodes) : objets vrais = composantes du masque DSEC-MOS d'au moins
   100 pixels (lignes < 440), réduits à leur boîte ; appariement un-à-un glouton par IoU de boîtes décroissante,
   correct si IoU ≥ 0,5 (et ≥ 0,3, plus indulgent).
-- **Temps** : calcul par image (détecteur + filtre), lecture du fichier exclue. Réaction d'une caméra à 20 images/s
-  simulée image par image (``frame_reaction``) : attente de l'image, puis du détecteur s'il est occupé, puis calcul.
+- **Temps** : calcul par image (détecteur, et filtre s'il est retenu), lecture du fichier exclue. Réaction d'une
+  caméra à 20 images/s simulée image par image (``frame_reaction``) : attente de l'image, puis du détecteur s'il est
+  occupé, puis calcul. ``--cadence`` refait cette simulation de 20 à 1000 images/s à partir des mêmes temps.
   Temps de pose et de transfert négligés (à l'avantage de la caméra classique).
 
 Le script garde toutes les boîtes de score ≥ 0,05 et leur déplacement résiduel ; les seuils (score, mouvement)
@@ -36,7 +37,7 @@ import os
 import time
 from pathlib import Path
 
-from common import DATA, MASKS, MODELS, mos_gt, save_json  # en premier : variables OpenMP
+from common import DATA, MASKS, MODELS, SPLITS, mos_gt, save_json  # en premier : variables OpenMP
 
 import cv2
 import numpy as np
@@ -44,9 +45,6 @@ import yaml
 
 from evstereo.evaluation import block_bootstrap
 
-SPLITS = dict(val=(("zurich_city_04_e", 0.0, 1.0), ("zurich_city_09_b", 0.75, 1.0)),
-              test=(("zurich_city_13_a", 0.0, 1.0), ("zurich_city_09_e", 0.0, 1.0)),
-              nouveau=(("zurich_city_13_b", 0.0, 1.0),))
 RGB = DATA / "rgb"                               # images couleur rectifiées : RGB / <séquence> / <i>.png
 ROWS, MIN_GT_PX, PERIOD_MS = 440, 100, 50.0
 COCO_YOLO = {0: "personne", 1: "velo", 2: "voiture", 3: "moto", 5: "bus", 7: "camion"}
@@ -228,10 +226,13 @@ def run(seq: str, lo: float, hi: float, det_name: str) -> dict:
             img = read(k)
             tic = time.perf_counter()
             b, s, c = det(img)
-            res = mot(img, b)
             ms = 1000 * (time.perf_counter() - tic)
+            tic = time.perf_counter()
+            res = mot(img, b)
+            ms_filtre = 1000 * (time.perf_counter() - tic)
             eb, ok = to_event_boxes(b, H)
-            steps.append(dict(ms=ms, boxes=eb[ok].round(1).tolist(), scores=s[ok].round(3).tolist(),
+            steps.append(dict(ms=ms, ms_filtre=ms_filtre, boxes=eb[ok].round(1).tolist(),
+                              scores=s[ok].round(3).tolist(),
                               mouvement=[None if not np.isfinite(r) else round(float(r), 4) for r in res[ok]],
                               gt=gt_boxes(f).tolist()))
             print(f"\r{seq} : {len(steps)}/{len(masks)}", end="", flush=True)
@@ -296,10 +297,12 @@ def scores(data: dict, score: float, motion, iou_thr: float = 0.5) -> dict:
 
 
 def timing(data: dict) -> dict:
-    """Calcul par image et réaction d'une caméra à 20 images/s (voir l'en-tête)."""
+    """Calcul par image et réaction d'une caméra à 20 images/s (voir l'en-tête). Le filtre de mouvement n'est compté
+    que si les seuils retenus l'utilisent (les fichiers du 11/12/2026 l'ont toujours compté dans ``ms``)."""
     out = {}
+    filtre = data.get("seuils", {}).get("mouvement") is not None
     for s in data["sequences"] + [dict(sequence="total", etapes=[e for s in data["sequences"] for e in s["etapes"]])]:
-        c = np.array([e["ms"] for e in s["etapes"]])
+        c = np.array([e["ms"] + (e.get("ms_filtre", 0.0) if filtre else 0.0) for e in s["etapes"]])
         if data["detecteur"] == "events":            # mode continu, comme evaluate.py
             from evstereo.evaluation import continuous_reaction
             out[s["sequence"]] = dict(calcul=float(c.mean()), **continuous_reaction(c))
@@ -335,19 +338,23 @@ def main() -> None:
     ap.add_argument("--choose", help="sortie de validation : choisit les seuils (F1, IoU 0,5) et les y écrit")
     ap.add_argument("--apply", help="sortie de test : applique les seuils de --seuils")
     ap.add_argument("--seuils")
+    ap.add_argument("--cadence", help="sortie d'un détecteur : réaction de 20 à 1000 images/s, écrite dans --out")
     a = ap.parse_args()
     if a.det:
         data = dict(detecteur=a.det, split=a.split, sequences=[run(*s, a.det) for s in SPLITS[a.split]])
         data["temps"] = timing(data)
         save_json(a.out, data)
         print("écrit :", a.out, {k: round(v["reaction_moyenne"], 1) for k, v in data["temps"].items()})
+    elif a.cadence:
+        c = [e["ms"] for s in json.load(open(a.cadence, encoding="utf-8"))["sequences"] for e in s["etapes"]]
+        save_json(a.out, {str(f): frame_reaction(c, 1000 / f) for f in (20, 30, 60, 120, 240, 1000)})
     elif a.choose:
         data = json.load(open(a.choose, encoding="utf-8"))
-        data["temps"] = timing(data)
         grid = [(s, m) for s in (SCORES if data["detecteur"] != "events" else [1.0])
                 for m in (MOTION if data["detecteur"] != "events" else [None])]
         best = max(grid, key=lambda sm: scores(data, *sm)["total"]["f1"])
         data["seuils"] = dict(score=float(best[0]), mouvement=best[1])
+        data["temps"] = timing(data)
         data["sans_filtre"] = dict(score=float(max(SCORES if data["detecteur"] != "events" else [1.0],
                                                    key=lambda s: scores(data, s, None)["total"]["f1"])))
         data["resultats"] = {"iou_0.5": scores(data, *best), "iou_0.3": scores(data, *best, 0.3),
@@ -356,9 +363,9 @@ def main() -> None:
         print(data["seuils"], {k: round(v, 3) for k, v in data["resultats"]["iou_0.5"]["total"].items() if k != "ic95"})
     elif a.apply:
         data, ref = json.load(open(a.apply, encoding="utf-8")), json.load(open(a.seuils, encoding="utf-8"))
-        data["temps"] = timing(data)
         s, m = ref["seuils"]["score"], ref["seuils"]["mouvement"]
         data["seuils"], data["sans_filtre"] = ref["seuils"], ref["sans_filtre"]
+        data["temps"] = timing(data)
         data["resultats"] = {"iou_0.5": scores(data, s, m), "iou_0.3": scores(data, s, m, 0.3),
                              "sans_filtre_iou_0.5": scores(data, ref["sans_filtre"]["score"], None)}
         save_json(a.apply, data)

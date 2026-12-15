@@ -60,6 +60,11 @@ def test_slicer_exact_window(seq):
         assert len(ev) == int(((t_all >= t0) & (t_all < t0 + 10_000)).sum())
 
 
+def test_window_before_file_start_is_empty(seq):
+    with EventSlicer(seq / "events" / "left" / "events.h5") as sl:
+        assert len(sl.get(sl.t_offset - 150_000, sl.t_offset - 100_000)) == 0
+
+
 def test_rectify_identity(seq):
     d = seq / "events" / "left"
     with EventSlicer(d / "events.h5") as sl:

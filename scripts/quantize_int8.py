@@ -26,7 +26,7 @@ from evstereo.learned import LearnedConfig, LearnedStereoPipeline
 TRAIN = [("zurich_city_04_b", 0, 1), ("zurich_city_04_c", 0, 1), ("zurich_city_04_d", 0, 1),
          ("zurich_city_04_f", 0, 1), ("zurich_city_00_a", 0, 1), ("zurich_city_00_b", 0, 1),
          ("zurich_city_01_c", 0, 1), ("zurich_city_01_d", 0, 1), ("zurich_city_01_e", 0, 1),
-         ("zurich_city_14_b", 0, 1), ("zurich_city_14_c", 0, 1), ("zurich_city_09_b", 0, 0.7)]   # = train_mos_unet
+         ("zurich_city_14_b", 0, 1), ("zurich_city_14_c", 0, 1), ("zurich_city_09_b", 0, 0.7)]   # mêmes séquences que train_mos_unet.TRAIN
 
 
 def calibration_inputs(model: str, per_seq: int) -> list:

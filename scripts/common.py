@@ -16,6 +16,9 @@ OUTPUTS = ROOT / "outputs"                           # résultats (JSON)
 DATA = Path(os.environ.get("EVSTEREO_DATA", Path.home() / "data" / "evstereo"))  # séquences DSEC, un dossier par séquence
 MASKS = DATA / "dsec_mos" / "DSEC-MOS" / "gt_mask"   # vérité DSEC-MOS : MASKS / <séquence> / <i>.png
 MODELS = DATA / "models"
+SPLITS = dict(val=(("zurich_city_04_e", 0.0, 1.0), ("zurich_city_09_b", 0.75, 1.0)),    # séquence, début, fin (parts)
+              test=(("zurich_city_13_a", 0.0, 1.0), ("zurich_city_09_e", 0.0, 1.0)),
+              nouveau=(("zurich_city_13_b", 0.0, 1.0),))    # gardée de côté : outputs/protocole_test_13_b.md
 
 import json  # noqa: E402
 from dataclasses import dataclass  # noqa: E402

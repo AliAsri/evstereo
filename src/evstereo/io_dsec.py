@@ -63,7 +63,7 @@ class EventSlicer:
     def _ms_window(self, t_start_us: int, t_end_us: int) -> tuple[int, int]:
         """Indices [i0, i1) couvrant largement l'intervalle grâce à ms_to_idx."""
         ms0 = max((t_start_us - self.t_offset) // 1000, 0)
-        ms1 = (t_end_us - self.t_offset) // 1000 + 1
+        ms1 = max((t_end_us - self.t_offset) // 1000 + 1, 0)
         n_ms = len(self.ms_to_idx)
         i0 = int(self.ms_to_idx[min(ms0, n_ms - 1)])
         i1 = int(self.ms_to_idx[ms1]) if ms1 < n_ms else int(self.events["t"].shape[0])

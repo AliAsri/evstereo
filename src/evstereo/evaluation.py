@@ -27,10 +27,15 @@ def continuous_reaction(compute_ms) -> dict:
     """Réaction en **mode continu** : chaque étape démarre dès la fin de la précédente (période = son calcul).
     Un mouvement apparu pendant l'étape k (durée c_k) est vu par l'étape k + 1, rendue c_k+1 après son début :
     réaction moyenne = Σ c_k (c_k / 2 + c_k+1) / Σ c_k (instant d'apparition uniforme ; les longues étapes pèsent
-    davantage) ; pire cas = p95 de c_k + c_k+1 ; max = max de c_k + c_k+1."""
+    davantage) ; p95 = 95e centile de cette réaction ; pire cas = p95 de c_k + c_k+1 (mouvement apparu juste au début
+    d'une étape), plus sévère que le p95 ; max = max de c_k + c_k+1."""
     c = np.asarray(compute_ms, float)
     a, b = c[:-1], c[1:]
+    fin = np.cumsum(a)
+    u = (np.arange(200000) + 0.5) / 200000 * fin[-1]         # instants d'apparition, répartis uniformément
+    k = np.searchsorted(fin, u, side="right")
     return dict(periode=float(c.mean()), reaction_moyenne=float((a * (a / 2 + b)).sum() / a.sum()),
+                reaction_p95=float(np.percentile(fin[k] - u + b[k], 95)),
                 reaction_pire=float(np.percentile(a + b, 95)), reaction_max=float((a + b).max()))
 
 

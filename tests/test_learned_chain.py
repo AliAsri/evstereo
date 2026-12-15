@@ -137,6 +137,30 @@ def test_continuous_mode_reuses_or_recomputes_the_100ms_grid(tmp_path):
     assert not np.array_equal(pipe.probability(ev_b, T0 + 100_000, ev50_old=ev_b), fresh)
 
 
+def test_past_grid_closest_to_100ms(tmp_path):
+    """Deux grilles passées admissibles (il y a 100 et 80 ms) : la plus proche de 100 ms est prise, pas la plus récente."""
+    path = make_model(tmp_path / "net.pt")
+    ev_a, ev_b = scene(0)[0], scene(1)[0]
+    ref = LearnedStereoPipeline(path, CAM, B)
+    ref.probability(ev_a, T0)
+    p = ref.probability(ev_b, T0 + 100_000, ev50_old=ev_a)
+    pipe = LearnedStereoPipeline(path, CAM, B)
+    pipe.probability(ev_a, T0)
+    pipe.probability(ev_b, T0 + 20_000)
+    assert np.array_equal(pipe.probability(ev_b, T0 + 100_000, ev50_old=ev_a), p)
+
+
+def test_stereo_measures_nothing_at_left_border():
+    """Limite connue : StereoBM ne mesure rien dans les d_max + bloc // 2 premières colonnes, même sur une vraie
+    disparité ; un objet qui y est tout entier n'a donc aucune disparité et la règle des 5 l'écarte."""
+    from evstereo.stereo import match_bm_strips
+    _, evl, evr, t1 = scene(0)
+    moving = np.zeros((480, 640), bool)
+    moving[160:250, 0:150] = True
+    d = match_bm_strips(evl, evr, t1, moving, tau_us=10000)
+    assert not (d[:, :79] > 0).any() and (d[160:250, 100:150] > 0).any()
+
+
 def test_moving_query_with_min_peak(tmp_path):
     """Avec ``min_peak > 0`` : requêtes ⊂ masque, et le masque est exactement l'ensemble des pixels requêtés."""
     pipe = LearnedStereoPipeline(make_model(tmp_path / "net.pt"), CAM, B, LearnedConfig(**CFG))

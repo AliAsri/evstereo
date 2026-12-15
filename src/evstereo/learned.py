@@ -151,7 +151,7 @@ class LearnedResult:
 
 class LearnedStereoPipeline:
     """Mode continu : chaque étape repart dès la fin de la précédente. Le réseau reçoit aussi la grille d'il y a
-    ``history_us`` = 100 ms : celle d'une étape passée si elle a cet âge (± 25 ms), sinon recalculée à partir de
+    ``history_us`` = 100 ms : celle de l'étape passée la plus proche de cet âge (à 25 ms près), sinon recalculée à partir de
     ``ev50_old`` (fenêtre de 50 ms finissant 100 ms plus tôt) ; sans l'un ni l'autre, la grille courante.
     ``engine="openvino"`` : réseau exécuté par OpenVINO (moteur d'inférence CPU d'Intel, converti au chargement),
     configuration mesurée ; ``"torch"`` : PyTorch (tests)."""
@@ -202,9 +202,10 @@ class LearnedStereoPipeline:
         x[0, :5, :nr] = v[:, r0:]
         if self.cin == 10:
             tol = 25000 if ev50_old is not None else 10000
-            old = [g for t, g in self._past if abs(t_ref - t - self.history_us) < tol]
-            if old:
-                x[0, 5:10, :nr] = old[-1][:, r0:]
+            age, old = min(((abs(t_ref - t - self.history_us), g) for t, g in self._past),
+                           key=lambda a: a[0], default=(tol, None))            # grille la plus proche de 100 ms
+            if age < tol:
+                x[0, 5:10, :nr] = old[:, r0:]
             elif ev50_old is not None:
                 x[0, 5:10, :nr] = voxel(ev50_old, t_ref - self.history_us)[:, r0:]
             else:

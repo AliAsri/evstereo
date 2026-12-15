@@ -20,12 +20,12 @@ prédit est l'union des enveloppes convexes des objets détectés.
 Usage :
     python scripts/evaluate.py --split val  --out <json>    # validation : 04_e, dernier quart de 09_b
     python scripts/evaluate.py --split test --out <json>    # test : 13_a (jour), 09_e (nuit), une fois
-    python scripts/evaluate.py --split nouveau --out <json> # test vierge : 13_b, une fois (protocole écrit d'avance)
+    python scripts/evaluate.py --split nouveau --out <json> # 13_b, gardée de côté (protocole écrit d'avance)
 """
 
 from __future__ import annotations
 
-from common import MASKS, MODELS, active, mos_gt, open_seq, save_json, since  # en premier : variables OpenMP
+from common import MASKS, MODELS, SPLITS, active, mos_gt, open_seq, save_json, since  # en premier : variables OpenMP
 
 import argparse
 import time
@@ -38,9 +38,6 @@ from evstereo.evaluation import (block_bootstrap, continuous_reaction, delay_sum
 from evstereo.io_dsec import rectify
 from evstereo.learned import ROWS, LearnedConfig, LearnedStereoPipeline
 
-SPLITS = dict(val=(("zurich_city_04_e", 0.0, 1.0), ("zurich_city_09_b", 0.75, 1.0)),
-              test=(("zurich_city_13_a", 0.0, 1.0), ("zurich_city_09_e", 0.0, 1.0)),
-              nouveau=(("zurich_city_13_b", 0.0, 1.0),))    # test vierge : outputs/protocole_test_13_b.md
 SPEED_BINS = (0, 30, 70, np.inf)         # vitesse apparente (px/s) : tertiles de la validation, arrondis
 TOL_F = round(0.008 * np.hypot(640, ROWS))   # tolérance des contours (DAVIS) : 6 px
 
