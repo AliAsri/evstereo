@@ -1,10 +1,11 @@
 """Chaîne de détection : U-Net sur les événements → masque des pixels mobiles → stéréo sur les bandes des objets → objets 3D.
 
-Le détecteur est un petit U-Net entraîné sur DSEC-MOS : il lit une grille de voxels des événements gauches (50 ms)
-et la grille d'il y a 100 ms, et donne la probabilité « mobile » par pixel ; il ne lit que les lignes basses de
-l'image (``row0``). Les pixels actifs au-dessus du seuil forment le masque ; les groupes dont la probabilité maximale
-reste sous ``min_peak`` en sont retirés. La stéréo (StereoBM d'OpenCV sur des surfaces temporelles de 30 ms) n'est
-calculée que sur les bandes des objets ; chaque objet reçoit la disparité la plus fréquente (mode) de ses pixels.
+Le détecteur est un petit U-Net entraîné sur DSEC-MOS : il lit les grilles de voxels des événements gauches et droits
+(50 ms) et la grille gauche d'il y a 100 ms, et donne la probabilité « mobile » par pixel de l'image gauche ; il ne lit
+que les lignes basses de l'image (``row0``). Les pixels actifs au-dessus du seuil forment le masque ; les groupes dont
+la probabilité maximale reste sous ``min_peak`` en sont retirés. La stéréo (StereoBM d'OpenCV sur des surfaces
+temporelles de 30 ms) n'est calculée que sur les bandes des objets ; chaque objet reçoit la disparité la plus fréquente
+(mode) de ses pixels.
 """
 
 from __future__ import annotations
@@ -29,40 +30,52 @@ from .stereo import match_bm_strips
 ROWS, H2, W2, HP = 440, 220, 320, 224   # lignes annotées de DSEC-MOS ; demi-résolution ; hauteur complétée
 
 
+_PART = {}                                # mémoire de travail de ``voxel``, gardée entre les appels (toujours remise à zéro)
+
+
 @njit(parallel=True, cache=True)
-def _voxel_kernel(x, y, t, p, t1, bins, win_us, rows, h, w, n_bands):
-    """Chaque bande de lignes est remplie par un seul fil, qui parcourt tous les événements mais n'écrit que ses
-    lignes : chaque pixel reçoit ses votes dans l'ordre des événements, comme en série (résultat identique)."""
-    vox = np.zeros((bins, h, w))
+def _voxel_kernel(x, y, t, p, t1, win_us, rows, row0, part):
+    """``part`` (fils, lignes, colonnes, tranches) : chaque fil ajoute sa part des événements à son propre volume, puis
+    les volumes sont sommés et remis à zéro. Votes entiers, en 1/``win_us`` : la somme ne dépend pas de l'ordre."""
+    n, h, w, bins = part.shape
+    m, half, zero, one = x.shape[0], np.float32(0.5), np.int32(0), np.int32(1)
+    last_col, last_bin, win, inv = np.int32(w - 1), np.int32(bins - 1), np.int32(win_us), np.float32(1 / win_us)
+    for k in prange(n):
+        vol = part[k]
+        for e in range(k * m // n, (k + 1) * m // n):
+            i = max(np.int32(y[e] * half), zero) - np.int32(row0)
+            if y[e] >= rows or i < 0:
+                continue
+            j = min(max(np.int32(x[e] * half), zero), last_col)
+            q = max(np.int32(t[e] - t1 + win_us), zero) * last_bin          # position entre les tranches × win_us
+            b = min(np.int32(q * inv), last_bin - one)
+            r = q - b * win                                                 # part de la tranche b + 1
+            if p[e] > 0:
+                vol[i, j, b] += win - r
+                vol[i, j, b + 1] += r
+            else:
+                vol[i, j, b] -= win - r
+                vol[i, j, b + 1] -= r
     out = np.empty((bins, h, w), np.float32)
-    for band in prange(n_bands):
-        r0, r1 = band * h // n_bands, (band + 1) * h // n_bands
-        for k in range(x.shape[0]):
-            if y[k] >= rows:
-                continue
-            yi = min(max(int(y[k] * 0.5), 0), h - 1)
-            if yi < r0 or yi >= r1:
-                continue
-            xi = min(max(int(x[k] * 0.5), 0), w - 1)
-            tb = (bins - 1) * (1.0 - (t1 - t[k]) / win_us)
-            b0 = min(max(int(np.floor(tb)), 0), bins - 1)
-            w1 = min(max(tb - b0, 0.0), 1.0)
-            pol = 1.0 if p[k] > 0 else -1.0
-            vox[b0, yi, xi] += pol * (1.0 - w1)
-            vox[min(b0 + 1, bins - 1), yi, xi] += pol * w1
-        for b in range(bins):                               # log signé sur les lignes de la bande
-            for i in range(r0, r1):
-                for j in range(w):
-                    v = vox[b, i, j]
-                    out[b, i, j] = np.log1p(v) if v >= 0 else -np.log1p(-v)
+    for i in prange(h):
+        for j in range(w):
+            for b in range(bins):
+                v = 0
+                for k in range(n):
+                    v += part[k, i, j, b]
+                    part[k, i, j, b] = 0
+                out[b, i, j] = 0.0 if v == 0 else np.log1p(v / win_us) if v > 0 else -np.log1p(-v / win_us)
     return out
 
 
-def voxel(ev: Events, t1: int, bins: int = 5, win_us: int = 50000) -> np.ndarray:
-    """Grille de voxels à demi-résolution (bins, 220, 320), polarité signée, vote linéaire entre tranches, log
-    (sign(v)·log(1 + |v|)) ; calcul parallèle par bandes de lignes (une par fil) ; float32 (entrée du réseau)."""
-    return _voxel_kernel(ev.x, ev.y, ev.t.astype(np.int64, copy=False), ev.p, np.int64(t1), bins, float(win_us),
-                         ROWS, H2, W2, get_num_threads())
+def voxel(ev: Events, t1: int, bins: int = 5, win_us: int = 50000, row0: int = 0) -> np.ndarray:
+    """Grille de voxels à demi-résolution (bins, 220 − row0, 320), polarité signée, vote linéaire entre tranches, log
+    (sign(v)·log(1 + |v|)) ; float32 (entrée du réseau). ``row0`` : première ligne calculée. Un volume par cœur physique."""
+    n = min(get_num_threads(), max(1, (os.cpu_count() or 2) // 2))
+    key = (n, H2 - row0, W2, bins)
+    if key not in _PART:
+        _PART[key] = np.zeros(key, np.int32)
+    return _voxel_kernel(ev.x, ev.y, ev.t.astype(np.int64, copy=False), ev.p, np.int64(t1), win_us, ROWS, row0, _PART[key])
 
 
 def keep_confident(moving: np.ndarray, prob: np.ndarray, min_peak: float, dilate_px: int = DILATE_PX) -> np.ndarray:
@@ -126,7 +139,7 @@ class LearnedConfig:
     """Réglages de la chaîne, tous choisis sur la validation."""
     threshold: float = 0.3          # probabilité minimale d'un pixel « mobile »
     min_px: int = 20                # taille minimale d'un objet (pixels signalés)
-    min_peak: float = 0.95          # probabilité maximale requise dans un groupe de pixels
+    min_peak: float = 0.99          # probabilité maximale requise dans un groupe de pixels
     min_disp: int = 5               # disparités mesurées requises pour placer un objet en 3D
     max_height_m: float = 4.0       # objet écarté si son centre est à plus de 4 m au-dessus de la caméra
     min_obj_disp: float = 4.0       # position 3D recalculée sur les disparités ≥ 4 px s'il en reste assez
@@ -162,7 +175,7 @@ class LearnedStereoPipeline:
         self.cam, self.B, self.cfg, self.history_us = cam, baseline_m, cfg or LearnedConfig(), history_us
         sd = torch.load(model_path, map_location="cpu")
         o = UNet.options(sd)
-        self.cin = o["cin"]                                      # canaux : 5 ; 10 : + grille d'il y a 100 ms
+        self.cin = o["cin"]                                      # canaux : 5 ; 10 : + grille d'il y a 100 ms ; 15 : + droite
         self.net = UNet(**o)
         self.net.load_state_dict(sd)
         self.net.eval()
@@ -192,24 +205,27 @@ class LearnedStereoPipeline:
         self._x = np.zeros((1, o["cin"], self._rows, W2), np.float32)   # entrée ; lignes au-delà de H2 nulles
 
     @torch.inference_mode()
-    def probability(self, ev50: Events, t_ref: int, ev50_old: Events | None = None) -> np.ndarray:
+    def probability(self, ev50: Events, t_ref: int, ev50_old: Events | None = None,
+                    ev50_right: Events | None = None) -> np.ndarray:
         """Probabilité « mobile » (H, W), float32, nulle sous les ``ROWS`` lignes annotées ; garde la grille de
         l'étape pour les suivantes. Grille passée : celle d'une étape d'il y a ``history_us`` (± 10 ms ; ± 25 ms si
         ``ev50_old`` est donné, les étapes tombant alors à des instants quelconques) ; sinon recalculée à partir de
-        ``ev50_old`` ; sinon la grille courante."""
+        ``ev50_old`` ; sinon la grille courante. ``ev50_right`` : droite 50 ms, lue par un réseau à deux caméras."""
         x, r0, nr = self._x, self.cfg.row0, self._nr
-        v = voxel(ev50, t_ref)
-        x[0, :5, :nr] = v[:, r0:]
-        if self.cin == 10:
+        v = voxel(ev50, t_ref, row0=r0)
+        x[0, :5, :nr] = v
+        if self.cin == 15:
+            x[0, 10:, :nr] = voxel(ev50_right, t_ref, row0=r0)
+        if self.cin >= 10:
             tol = 25000 if ev50_old is not None else 10000
             age, old = min(((abs(t_ref - t - self.history_us), g) for t, g in self._past),
                            key=lambda a: a[0], default=(tol, None))            # grille la plus proche de 100 ms
             if age < tol:
-                x[0, 5:10, :nr] = old[:, r0:]
+                x[0, 5:10, :nr] = old
             elif ev50_old is not None:
-                x[0, 5:10, :nr] = voxel(ev50_old, t_ref - self.history_us)[:, r0:]
+                x[0, 5:10, :nr] = voxel(ev50_old, t_ref - self.history_us, row0=r0)
             else:
-                x[0, 5:10, :nr] = v[:, r0:]
+                x[0, 5:10, :nr] = v
             self._past = self._past[-5:] + [(t_ref, v)]
         if self._ov is not None:        # sigmoïde hors PyTorch : un appel PyTorch réveille ses 12 fils, qui restent
             p = expit(self._ov.infer({0: x})[self._ov_out][0, 0, :nr])   # actifs et ralentissent OpenVINO (×2,5)
@@ -234,12 +250,13 @@ class LearnedStereoPipeline:
         return xi, yi, query, moving
 
     def step(self, ev50: Events, evl: Events, ev_stereo: tuple, t_ref: int,
-             ev50_old: Events | None = None) -> LearnedResult:
+             ev50_old: Events | None = None, ev50_right: Events | None = None) -> LearnedResult:
         """``ev50`` : gauche 50 ms (réseau) ; ``evl`` : gauche 10 ms (pixels actifs, masque) ; ``ev_stereo`` :
-        (gauche, droite) sur ``stereo_us`` ; ``ev50_old`` : gauche 50 ms finissant 100 ms plus tôt."""
+        (gauche, droite) sur ``stereo_us`` ; ``ev50_old`` : gauche 50 ms finissant 100 ms plus tôt ;
+        ``ev50_right`` : droite 50 ms (réseau à deux caméras)."""
         c, T = self.cfg, {}
         tic = time.perf_counter()
-        prob = self.probability(ev50, t_ref, ev50_old)
+        prob = self.probability(ev50, t_ref, ev50_old, ev50_right)
         T["detecteur"] = 1000 * (time.perf_counter() - tic)
         tic = time.perf_counter()
         xi, yi, query, moving = self.moving_query(prob, evl)

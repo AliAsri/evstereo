@@ -8,14 +8,14 @@
 - à droite, les événements des 10 dernières ms et les objets 3D de la chaîne (INT8), avec leur distance.
 
 Contour blanc : vérité DSEC-MOS. Les temps affichés sont ceux de l'étape (calcul, lecture exclue) ; les réactions
-moyennes de l'en-tête sont celles mesurées en test (``outputs/test_int8.json``, ``outputs/images/cadence.json``).
+moyennes de l'en-tête sont celles mesurées en test dans une même session (``outputs/temps_2C.json``).
 
     python scripts/make_gif_compare.py --seq zurich_city_13_a --out outputs/gif/comparaison_13_a.gif
 """
 
 from __future__ import annotations
 
-from common import MASKS, MODELS, mos_gt, open_seq  # en premier : variables OpenMP
+from common import MASKS, MODEL, mos_gt, open_seq  # en premier : variables OpenMP
 
 import argparse
 import time
@@ -66,7 +66,7 @@ def main() -> None:
     a = ap.parse_args()
 
     sq, cfg = open_seq(a.seq), LearnedConfig()
-    model = str(MODELS / "unet_mos_EP_12seq.pt")
+    model = str(MODEL)
     pipe = LearnedStereoPipeline(model, sq.cam, sq.B, cfg, engine="openvino", ov_model=model.replace(".pt", "_int8.xml"))
     det, H = Detector("yolo"), rect1_to_rect0(a.seq)
     masks = [f for f in sorted((MASKS / a.seq).glob("*.png")) if int(f.stem) + 1 < len(sq.ts)]
@@ -76,7 +76,7 @@ def main() -> None:
     PW, PH = int(WIDTH * a.scale), int(HEIGHT * a.scale)
 
     t_first = int(sq.ts[int(masks[0].stem) + 1])                 # échauffement des deux côtés, non montré
-    pipe.step(*sq.step_inputs(t_first, cfg)[:3], t_first)
+    pipe.step(*sq.step_inputs(t_first, cfg)[0])
     det(read(int(masks[0].stem) + 1))
     frames = []
     for n, f in enumerate(masks):
@@ -90,8 +90,8 @@ def main() -> None:
         keep = s >= YOLO_SCORE
         eb, ok = to_event_boxes(b[keep], H)
         labels = [f"{det.cls[int(ci)]} {fr(si, 2)}" for ci, si in zip(c[keep][ok], s[keep][ok])]
-        (ev50, evl, evs, old), rect = sq.timed_inputs(t1, cfg)
-        r = pipe.step(ev50, evl, evs, t1, old)
+        inputs, rect = sq.step_inputs(t1, cfg)
+        evl, r = inputs[1], pipe.step(*inputs)
         ms_ev = rect + sum(r.times_ms.values())             # rectification comprise, comme dans evaluate.py
 
         view = cv2.warpPerspective(rgb, H, (WIDTH, HEIGHT))      # image couleur dans la vue événementielle
@@ -104,7 +104,7 @@ def main() -> None:
                                 "vert : objet mobile vrai · orange : faux · Z : distance"), r.objects, a.scale, gt)
         frame = Image.new("RGB", (2 * PW, PH + 80))
         frame.paste(header(2 * PW, [f"{a.seq} — t = {fr((t1 - t_first) / 1e6)} s — même instant, même ordinateur (CPU)",
-                                    "Réaction moyenne en test : caméra classique + YOLO11n 68 ms · événements 47 ms"]), (0, 0))
+                                    "Réaction moyenne en test : caméra classique + YOLO11n 57 ms · événements 35 ms"]), (0, 0))
         frame.paste(pl, (0, 50))
         frame.paste(pr, (PW, 50))
         frame.paste(footer(2 * PW, f"calcul {fr(ms_yolo, 0)} ms + attente de l'image (0 à 50 ms)",

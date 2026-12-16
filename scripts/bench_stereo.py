@@ -8,8 +8,7 @@ alors chronométrées sur ce même masque, dans un ordre qui tourne d'un instant
 - ``bandes`` : StereoBM et surfaces sur les seules bandes (``match_bm_strips``, chaîne finale).
 
 Disparités comparées sur les pixels du masque, une valeur ≤ 0 valant « inconnue » comme dans la chaîne (StereoBM
-rend des valeurs négatives différentes selon la largeur de l'image traitée là où il ne mesure rien, surtout dans
-les 80 premières colonnes) : part des pixels identiques à ``image``, cartes entièrement identiques et objets 3D
+rend des valeurs négatives différentes selon la largeur de l'image traitée là où il ne mesure rien) : part des pixels identiques à ``image``, cartes entièrement identiques et objets 3D
 identiques (même nombre, mêmes positions). Le poste « stéréo » de ``evaluate.py`` comprend
 en plus la construction du masque (``masque``, chronométré à part).
 
@@ -18,7 +17,7 @@ en plus la construction du masque (``masque``, chronométré à part).
 
 from __future__ import annotations
 
-from common import MASKS, MODELS, open_seq, save_json, since  # en premier : variables OpenMP
+from common import MASKS, MODEL, open_seq, save_json, since  # en premier : variables OpenMP
 
 import argparse
 import time
@@ -27,7 +26,7 @@ import cv2
 import numpy as np
 
 from evstereo import stereo
-from evstereo.detection import detect_objects
+from evstereo.detection import D_MAX, detect_objects
 from evstereo.io_dsec import HEIGHT, WIDTH
 from evstereo.learned import LearnedConfig, LearnedStereoPipeline
 
@@ -41,13 +40,14 @@ def full_surfaces(x, y, t, region, t_ref, tau):
     return _ts_region(x, y, t, ALL, t_ref, tau)
 
 
-def stereo_image(evl, evr, t_ref, moving, tau, block, d_max=80):
+def stereo_image(evl, evr, t_ref, moving, tau, block, d_max=D_MAX):
     bm = cv2.StereoBM_create(numDisparities=d_max, blockSize=block)
     bm.setUniquenessRatio(0); bm.setTextureThreshold(0); bm.setSpeckleWindowSize(0)
     tl = _ts_region(evl.x, evl.y, evl.t, ALL, float(t_ref), float(tau))
     tr = _ts_region(evr.x, evr.y, evr.t, ALL, float(t_ref), float(tau))
-    d = bm.compute(tl, tr).astype(np.float32) / 16
-    d[~moving] = 0
+    tl, tr = (cv2.copyMakeBorder(a, 0, 0, d_max + block, 0, cv2.BORDER_CONSTANT, value=0) for a in (tl, tr))
+    d = bm.compute(tl, tr)[:, d_max + block:].astype(np.float32) / 16
+    d[(d > np.arange(d.shape[1])) | ~moving] = 0
     return d
 
 
@@ -78,8 +78,8 @@ def run(seq, lo, hi, model) -> dict:
     n_obj, n_steps = 0, 0
     for n, f in enumerate(masks):
         t1 = int(sq.ts[int(f.stem) + 1])
-        ev50, evl, (sl, sr), old = sq.step_inputs(t1, c)
-        prob = pipe.probability(ev50, t1, old)
+        ev50, evl, (sl, sr), _, old, evr50 = sq.step_inputs(t1, c)[0]
+        prob = pipe.probability(ev50, t1, old, evr50)
         tic = time.perf_counter()
         moving = pipe.moving_query(prob, evl)[3]
         T["masque"].append(1000 * (time.perf_counter() - tic))
@@ -113,7 +113,7 @@ def run(seq, lo, hi, model) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--model", default=str(MODELS / "unet_mos_EP_12seq.pt"))
+    ap.add_argument("--model", default=str(MODEL))
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     res = {s: run(s, lo, hi, a.model) for s, lo, hi in VAL}

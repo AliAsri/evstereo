@@ -1,7 +1,8 @@
 """Détecteur des objets mobiles : petit U-Net entraîné sur DSEC-MOS.
 
-Entrées (voir ``build_mos_dataset.py``) : grille de voxels des événements gauches (50 ms, 5 tranches) de l'étape et
-celle de l'étape d'il y a 100 ms, soit 10 canaux. Sortie : probabilité « mobile » par pixel (demi-résolution).
+Entrées (voir ``build_mos_dataset.py``) : grille de voxels des événements gauches (50 ms, 5 tranches) de l'étape, celle
+de l'étape d'il y a 100 ms et celle des événements droits de l'étape, soit 15 canaux. Sortie : probabilité « mobile »
+par pixel de l'image gauche (demi-résolution). Pas de symétrie gauche-droite : elle inverserait les disparités.
 
 Protocole : apprentissage sur ``TRAIN`` (12 séquences, dont les 70 % initiaux de ``09_b``, nuit, répétés 3 fois),
 6 époques, dernière époque gardée ; seuil, taille minimale des objets et pic de confiance choisis ensuite sur la
@@ -10,7 +11,7 @@ validation (``04_e`` et dernier quart de ``09_b``) par le F1 objet. Le test est 
 Usage :
     python scripts/train_mos_unet.py --tag essai         # écrit models/unet_mos_essai.pt et outputs/unet_mos_essai.json
     python scripts/train_mos_unet.py --tag essai --epochs 1 --train "zurich_city_04_b@0:0.1" --force
-Refuse d'écraser un modèle existant (dont le réseau de référence, ``--tag EP_12seq``), sauf avec ``--force``.
+Refuse d'écraser un modèle existant (dont celui de la chaîne, ``2C_12seq``), sauf avec ``--force``.
 """
 
 from __future__ import annotations
@@ -38,10 +39,10 @@ EV = [0, 1, 2, 3, 4]                                             # canaux de la 
 
 
 def load_x(f: Path) -> np.ndarray:
-    """Grille de l'étape et grille de l'étape précédente (100 ms avant ; la même au début de la séquence)."""
-    n = int(f.stem)
+    """Grilles de l'étape, de l'étape précédente (100 ms avant ; la même au début de la séquence) et de droite."""
+    n, z = int(f.stem), np.load(f)
     prev = f.with_name(f"{n - 1:04d}.npz")
-    return np.concatenate([np.load(f)["x"][EV], np.load(prev if n > 0 and prev.exists() else f)["x"][EV]]
+    return np.concatenate([z["x"][EV], np.load(prev if n > 0 and prev.exists() else f)["x"][EV], z["droite"][EV]]
                           ).astype(np.float32)
 
 
@@ -60,7 +61,7 @@ def files_of(names):
 
 
 class Crops(torch.utils.data.Dataset):
-    """Découpes aléatoires 128 × 192 et symétrie gauche-droite."""
+    """Découpes aléatoires 128 × 192."""
 
     def __init__(self, files, crop=(128, 192)):
         self.files, self.crop = files, crop
@@ -74,8 +75,6 @@ class Crops(torch.utils.data.Dataset):
         ch, cw = self.crop
         i, j = np.random.randint(0, H2 - ch + 1), np.random.randint(0, x.shape[2] - cw + 1)
         x, y = x[:, i:i + ch, j:j + cw], y[i:i + ch, j:j + cw]
-        if np.random.rand() < 0.5:
-            x, y = x[:, :, ::-1], y[:, ::-1]
         return torch.from_numpy(x.copy()), torch.from_numpy(y.copy())[None]
 
 
@@ -126,7 +125,7 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--lr", type=float, default=2e-3)
-    ap.add_argument("--tag", default="EP_12seq", help="fichiers de sortie : models/unet_mos_<tag>.pt, outputs/unet_mos_<tag>.json")
+    ap.add_argument("--tag", default="2C_12seq", help="fichiers de sortie : models/unet_mos_<tag>.pt, outputs/unet_mos_<tag>.json")
     ap.add_argument("--force", action="store_true", help="écrase le modèle et ses résultats s'ils existent")
     a = ap.parse_args()
     out = MODELS / f"unet_mos_{a.tag}.pt"
@@ -135,11 +134,11 @@ def main() -> None:
     torch.manual_seed(a.seed); np.random.seed(a.seed)
     tr = files_of(a.train)
     print(f"apprentissage : {len(tr)} exemples")
-    # chaque processus de lecture a son propre générateur numpy (découpes, symétries), dérivé de la graine
+    # chaque processus de lecture a son propre générateur numpy (découpes), dérivé de la graine
     dl = torch.utils.data.DataLoader(Crops(tr), batch_size=a.batch, shuffle=True, num_workers=2,
                                      persistent_workers=True, drop_last=True, worker_init_fn=seed_worker)
     val = load_eval(files_of(a.val))
-    model = UNet(2 * len(EV))
+    model = UNet(3 * len(EV))
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.epochs * len(dl))
     hist = []

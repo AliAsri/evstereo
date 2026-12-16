@@ -16,11 +16,13 @@ OUTPUTS = ROOT / "outputs"                           # résultats (JSON)
 DATA = Path(os.environ.get("EVSTEREO_DATA", Path.home() / "data" / "evstereo"))  # séquences DSEC, un dossier par séquence
 MASKS = DATA / "dsec_mos" / "DSEC-MOS" / "gt_mask"   # vérité DSEC-MOS : MASKS / <séquence> / <i>.png
 MODELS = DATA / "models"
+MODEL = MODELS / "unet_mos_2C_12seq.pt"              # réseau de la chaîne (deux caméras) ; INT8 : même nom, _int8.xml
 SPLITS = dict(val=(("zurich_city_04_e", 0.0, 1.0), ("zurich_city_09_b", 0.75, 1.0)),    # séquence, début, fin (parts)
               test=(("zurich_city_13_a", 0.0, 1.0), ("zurich_city_09_e", 0.0, 1.0)),
               nouveau=(("zurich_city_13_b", 0.0, 1.0),))    # gardée de côté : outputs/protocole_test_13_b.md
 
 import json  # noqa: E402
+import time  # noqa: E402
 from dataclasses import dataclass  # noqa: E402
 
 import cv2  # noqa: E402
@@ -47,34 +49,28 @@ class Seq:
         return rectify(self.slicers[side].get(t0, t1), self.maps[side])
 
     def step_inputs(self, t1: int, cfg) -> tuple:
-        """Entrées d'une étape finissant à ``t1`` : gauche 50 ms (réseau), gauche 10 ms (pixels actifs), (gauche,
-        droite) sur ``cfg.stereo_us`` (stéréo), gauche 50 ms finissant 100 ms plus tôt (grille passée)."""
-        ev50 = self.events("left", t1 - 50000, t1)
-        return (ev50, self.events("left", t1 - 10000, t1),
-                (since(ev50, t1 - cfg.stereo_us), self.events("right", t1 - cfg.stereo_us, t1)),
-                self.events("left", t1 - 150000, t1 - 100000))
-
-    def timed_inputs(self, t1: int, cfg) -> tuple:
-        """Comme ``step_inputs``, et le temps (ms) de rectification des deux fenêtres de l'étape, chronométré comme
-        dans ``evaluate.py`` (lecture exclue ; grille passée non comptée : déjà rectifiée 100 ms plus tôt)."""
-        import time
-        raw50, rawr = self.slicers["left"].get(t1 - 50000, t1), self.slicers["right"].get(t1 - cfg.stereo_us, t1)
+        """Arguments de ``LearnedStereoPipeline.step`` pour une étape finissant à ``t1``, et temps (ms) de rectification
+        des fenêtres de l'étape (gauche et droite, 50 ms), lecture exclue. La fenêtre gauche d'il y a 100 ms (grille
+        passée) n'est pas comptée : dans la chaîne, elle a été rectifiée 100 ms plus tôt."""
+        rawl, rawr = (self.slicers[c].get(t1 - 50000, t1) for c in ("left", "right"))
         tic = time.perf_counter()
-        ev50, evr = rectify(raw50, self.maps["left"]), rectify(rawr, self.maps["right"])
+        evl, evr = rectify(rawl, self.maps["left"]), rectify(rawr, self.maps["right"])
         ms = 1000 * (time.perf_counter() - tic)
-        return (ev50, since(ev50, t1 - 10000), (since(ev50, t1 - cfg.stereo_us), evr),
-                self.events("left", t1 - 150000, t1 - 100000)), ms
+        t30 = t1 - cfg.stereo_us
+        return (evl, since(evl, t1 - 10000), (since(evl, t30), since(evr, t30)), t1,
+                self.events("left", t1 - 150000, t1 - 100000), evr), ms
 
     def close(self) -> None:
         for s in self.slicers.values():
             s.close()
 
 
-def open_seq(seq: str) -> Seq:
+def open_seq(seq: str, calib: bool = True) -> Seq:
+    """``calib=False`` : séquence d'apprentissage sans fichier de calibration (aucune profondeur calculée)."""
     sp = DATA / seq
-    c = load_calibration(sp / "calibration" / "cam_to_cam.yaml")
+    c = load_calibration(sp / "calibration" / "cam_to_cam.yaml") if calib else None
     return Seq(seq, sp, np.loadtxt(sp / "images" / "timestamps.txt", dtype=np.int64),
-               Camera(c.fx, c.fy, c.cx, c.cy), c.baseline_m,
+               Camera(c.fx, c.fy, c.cx, c.cy) if calib else None, c.baseline_m if calib else None,
                {s: EventSlicer(sp / "events" / s / "events.h5") for s in ("left", "right")},
                {s: load_rectify_map(sp / "events" / s / "rectify_map.h5") for s in ("left", "right")})
 

@@ -1,0 +1,281 @@
+{
+ "zurich_city_09_e (test)": {
+  "etapes": 408,
+  "pixels": {
+   "n": 17963,
+   "epe_moy": 28.84250259399414,
+   "epe_med": 5.6953125,
+   "sup_1px": 0.7023325725101598,
+   "sup_3px": 0.5377720870678617,
+   "rel_med": 0.34333837032318115
+  },
+  "objets": {
+   "tous": {
+    "detectes": 498,
+    "avec_verite": 444,
+    "rel_med": 0.13203805909395658,
+    "sup_10": 0.5675675675675675,
+    "sup_25": 0.4166666666666667
+   },
+   "mobiles": {
+    "detectes": 390,
+    "avec_verite": 353,
+    "rel_med": 0.111344537815126,
+    "sup_10": 0.5325779036827195,
+    "sup_25": 0.3654390934844193
+   }
+  },
+  "objets_interieur": {
+   "tous": {
+    "detectes": 498,
+    "avec_verite": 417,
+    "rel_med": 0.10714285714285705,
+    "sup_10": 0.5275779376498801,
+    "sup_25": 0.38369304556354916
+   },
+   "mobiles": {
+    "detectes": 390,
+    "avec_verite": 337,
+    "rel_med": 0.09331293706293697,
+    "sup_10": 0.4896142433234421,
+    "sup_25": 0.3323442136498516
+   }
+  },
+  "distance": {
+   "classes": {
+    "proche": {
+     "vrais": 51,
+     "rappel": 0.6666666666666666,
+     "mesures": 55,
+     "rel_med": 0.057464454976303286,
+     "sup_25": 0.23636363636363636
+    },
+    "moyen": {
+     "vrais": 354,
+     "rappel": 0.5649717514124294,
+     "mesures": 162,
+     "rel_med": 0.08757105199890089,
+     "sup_25": 0.3765432098765432
+    },
+    "loin": {
+     "vrais": 322,
+     "rappel": 0.46273291925465837,
+     "mesures": 136,
+     "rel_med": 0.18619791666666663,
+     "sup_25": 0.40441176470588236
+    },
+    "sans LiDAR": {
+     "vrais": 230,
+     "rappel": 0.30869565217391304,
+     "mesures": 0,
+     "rel_med": null,
+     "sup_25": null
+    }
+   },
+   "priorite": {
+    "tous": {
+     "objets": 444,
+     "classe_juste": 287,
+     "proches": 76,
+     "proches_annonces_plus_loin": 4,
+     "annonces_proches": 171,
+     "annonces_proches_a_tort": 99
+    },
+    "mobiles": {
+     "objets": 353,
+     "classe_juste": 244,
+     "proches": 55,
+     "proches_annonces_plus_loin": 2,
+     "annonces_proches": 117,
+     "annonces_proches_a_tort": 64
+    }
+   }
+  }
+ },
+ "zurich_city_04_e (validation)": {
+  "etapes": 134,
+  "pixels": {
+   "n": 23229,
+   "epe_moy": 10.50101089477539,
+   "epe_med": 0.87109375,
+   "sup_1px": 0.44487494080675016,
+   "sup_3px": 0.25838391665590427,
+   "rel_med": 0.048280417919158936
+  },
+  "objets": {
+   "tous": {
+    "detectes": 203,
+    "avec_verite": 175,
+    "rel_med": 0.04464285714285725,
+    "sup_10": 0.26285714285714284,
+    "sup_25": 0.1657142857142857
+   },
+   "mobiles": {
+    "detectes": 146,
+    "avec_verite": 136,
+    "rel_med": 0.0418972841159487,
+    "sup_10": 0.25,
+    "sup_25": 0.15441176470588236
+   }
+  },
+  "objets_interieur": {
+   "tous": {
+    "detectes": 203,
+    "avec_verite": 168,
+    "rel_med": 0.04536407107055032,
+    "sup_10": 0.25595238095238093,
+    "sup_25": 0.14285714285714285
+   },
+   "mobiles": {
+    "detectes": 146,
+    "avec_verite": 131,
+    "rel_med": 0.041077044025157244,
+    "sup_10": 0.2366412213740458,
+    "sup_25": 0.1297709923664122
+   }
+  },
+  "distance": {
+   "classes": {
+    "proche": {
+     "vrais": 22,
+     "rappel": 0.8636363636363636,
+     "mesures": 17,
+     "rel_med": 0.02411308203991138,
+     "sup_25": 0.0
+    },
+    "moyen": {
+     "vrais": 73,
+     "rappel": 0.6164383561643836,
+     "mesures": 53,
+     "rel_med": 0.039374999999999945,
+     "sup_25": 0.05660377358490566
+    },
+    "loin": {
+     "vrais": 96,
+     "rappel": 0.7083333333333334,
+     "mesures": 66,
+     "rel_med": 0.04722222222222222,
+     "sup_25": 0.2727272727272727
+    },
+    "sans LiDAR": {
+     "vrais": 18,
+     "rappel": 0.2222222222222222,
+     "mesures": 0,
+     "rel_med": null,
+     "sup_25": null
+    }
+   },
+   "priorite": {
+    "tous": {
+     "objets": 175,
+     "classe_juste": 154,
+     "proches": 21,
+     "proches_annonces_plus_loin": 0,
+     "annonces_proches": 32,
+     "annonces_proches_a_tort": 11
+    },
+    "mobiles": {
+     "objets": 136,
+     "classe_juste": 121,
+     "proches": 17,
+     "proches_annonces_plus_loin": 0,
+     "annonces_proches": 25,
+     "annonces_proches_a_tort": 8
+    }
+   }
+  }
+ },
+ "zurich_city_09_b (validation)": {
+  "etapes": 46,
+  "pixels": {
+   "n": 13242,
+   "epe_moy": 25.682161331176758,
+   "epe_med": 4.72265625,
+   "sup_1px": 0.7525298293309168,
+   "sup_3px": 0.5476514121733878,
+   "rel_med": 0.398834764957428
+  },
+  "objets": {
+   "tous": {
+    "detectes": 93,
+    "avec_verite": 91,
+    "rel_med": 0.13244742990654215,
+    "sup_10": 0.6153846153846154,
+    "sup_25": 0.31868131868131866
+   },
+   "mobiles": {
+    "detectes": 63,
+    "avec_verite": 63,
+    "rel_med": 0.12267287234042545,
+    "sup_10": 0.5873015873015873,
+    "sup_25": 0.30158730158730157
+   }
+  },
+  "objets_interieur": {
+   "tous": {
+    "detectes": 93,
+    "avec_verite": 89,
+    "rel_med": 0.11747994652406427,
+    "sup_10": 0.5617977528089888,
+    "sup_25": 0.29213483146067415
+   },
+   "mobiles": {
+    "detectes": 63,
+    "avec_verite": 63,
+    "rel_med": 0.10651750972762639,
+    "sup_10": 0.5238095238095238,
+    "sup_25": 0.30158730158730157
+   }
+  },
+  "distance": {
+   "classes": {
+    "proche": {
+     "vrais": 0,
+     "rappel": null,
+     "mesures": 0,
+     "rel_med": null,
+     "sup_25": null
+    },
+    "moyen": {
+     "vrais": 22,
+     "rappel": 1.0,
+     "mesures": 23,
+     "rel_med": 0.06728142076502733,
+     "sup_25": 0.13043478260869565
+    },
+    "loin": {
+     "vrais": 73,
+     "rappel": 0.8767123287671232,
+     "mesures": 40,
+     "rel_med": 0.15990953947368414,
+     "sup_25": 0.4
+    },
+    "sans LiDAR": {
+     "vrais": 32,
+     "rappel": 0.6875,
+     "mesures": 0,
+     "rel_med": null,
+     "sup_25": null
+    }
+   },
+   "priorite": {
+    "tous": {
+     "objets": 91,
+     "classe_juste": 76,
+     "proches": 0,
+     "proches_annonces_plus_loin": 0,
+     "annonces_proches": 6,
+     "annonces_proches_a_tort": 6
+    },
+    "mobiles": {
+     "objets": 63,
+     "classe_juste": 50,
+     "proches": 0,
+     "proches_annonces_plus_loin": 0,
+     "annonces_proches": 5,
+     "annonces_proches_a_tort": 5
+    }
+   }
+  }
+ }
+}

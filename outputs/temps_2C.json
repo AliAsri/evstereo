@@ -1,0 +1,206 @@
+{
+ "note": "Temps en ms, médiane de trois passages, 16/12/2026, PC redémarré, sur secteur, processeur libre, toutes les méthodes dans la même session. Objets identiques à chaque passage à ceux de test_2C.json et test_13_b_2C.json.",
+ "deux_cameras": {
+  "test": {
+   "calcul": 23.01,
+   "reaction_moyenne": 35.22,
+   "reaction_pire": 56.97,
+   "passages_reaction": [
+    35.22,
+    35.0,
+    35.64
+   ],
+   "postes": {
+    "rectification": 3.21,
+    "detecteur": 10.59,
+    "stereo": 8.02,
+    "objets": 1.24
+   },
+   "sequences": {
+    "zurich_city_13_a": {
+     "calcul": 22.22,
+     "p95": 27.88,
+     "reaction_moyenne": 33.93,
+     "reaction_pire": 55.16,
+     "postes": {
+      "rectification": 2.66,
+      "detecteur": 9.81,
+      "stereo": 8.44,
+      "objets": 1.3
+     }
+    },
+    "zurich_city_09_e": {
+     "calcul": 23.27,
+     "p95": 29.06,
+     "reaction_moyenne": 35.67,
+     "reaction_pire": 57.75,
+     "postes": {
+      "rectification": 3.47,
+      "detecteur": 10.85,
+      "stereo": 7.81,
+      "objets": 1.21
+     }
+    }
+   }
+  },
+  "13_b": {
+   "calcul": 22.66,
+   "reaction_moyenne": 34.95,
+   "reaction_pire": 57.28,
+   "passages_reaction": [
+    34.95,
+    35.15,
+    34.26
+   ],
+   "postes": {
+    "rectification": 3.61,
+    "detecteur": 10.57,
+    "stereo": 7.02,
+    "objets": 1.12
+   },
+   "sequences": {
+    "zurich_city_13_b": {
+     "calcul": 22.66,
+     "p95": 28.77,
+     "reaction_moyenne": 34.95,
+     "reaction_pire": 57.28,
+     "postes": {
+      "rectification": 3.61,
+      "detecteur": 10.57,
+      "stereo": 7.02,
+      "objets": 1.12
+     }
+    }
+   }
+  }
+ },
+ "chaine_precedente": {
+  "test": {
+   "calcul": 23.21,
+   "reaction_moyenne": 35.27,
+   "reaction_pire": 56.08,
+   "passages_reaction": [
+    36.03,
+    35.27,
+    34.95
+   ],
+   "postes": {
+    "rectification": 3.15,
+    "detecteur": 10.08,
+    "stereo": 8.69,
+    "objets": 1.34
+   },
+   "sequences": {
+    "zurich_city_13_a": {
+     "calcul": 22.64,
+     "p95": 28.01,
+     "reaction_moyenne": 34.3,
+     "reaction_pire": 53.97,
+     "postes": {
+      "rectification": 2.71,
+      "detecteur": 9.89,
+      "stereo": 8.63,
+      "objets": 1.42
+     }
+    },
+    "zurich_city_09_e": {
+     "calcul": 23.47,
+     "p95": 28.87,
+     "reaction_moyenne": 35.72,
+     "reaction_pire": 56.73,
+     "postes": {
+      "rectification": 3.35,
+      "detecteur": 10.17,
+      "stereo": 8.69,
+      "objets": 1.31
+     }
+    }
+   }
+  },
+  "13_b": {
+   "calcul": 22.27,
+   "reaction_moyenne": 34.08,
+   "reaction_pire": 53.77,
+   "passages_reaction": [
+    34.48,
+    34.0,
+    34.08
+   ],
+   "postes": {
+    "rectification": 3.43,
+    "detecteur": 9.85,
+    "stereo": 7.82,
+    "objets": 1.19
+   },
+   "sequences": {
+    "zurich_city_13_b": {
+     "calcul": 22.27,
+     "p95": 27.29,
+     "reaction_moyenne": 34.08,
+     "reaction_pire": 53.77,
+     "postes": {
+      "rectification": 3.43,
+      "detecteur": 9.85,
+      "stereo": 7.82,
+      "objets": 1.19
+     }
+    }
+   }
+  }
+ },
+ "yolo11n_20_images_s": {
+  "test": {
+   "zurich_city_13_a": {
+    "calcul": 31.98,
+    "calcul_p95": 40.8,
+    "reaction_moyenne": 57.14,
+    "reaction_pire": 79.79
+   },
+   "zurich_city_09_e": {
+    "calcul": 31.82,
+    "calcul_p95": 43.3,
+    "reaction_moyenne": 57.1,
+    "reaction_pire": 80.42
+   },
+   "total": {
+    "calcul": 31.79,
+    "calcul_p95": 42.89,
+    "reaction_moyenne": 57.14,
+    "reaction_pire": 80.15
+   }
+  },
+  "13_b": {
+   "zurich_city_13_b": {
+    "calcul": 31.61,
+    "calcul_p95": 42.18,
+    "reaction_moyenne": 56.78,
+    "reaction_pire": 79.46
+   },
+   "total": {
+    "calcul": 31.61,
+    "calcul_p95": 42.18,
+    "reaction_moyenne": 56.78,
+    "reaction_pire": 79.46
+   }
+  }
+ },
+ "stereo_validation": {
+  "etapes": 348,
+  "objets": 564,
+  "temps_ms": {
+   "image": 12.376435344834334,
+   "bandes_surfaces_image": 6.601916379309742,
+   "bandes": 6.038248275853215,
+   "masque": 2.771639121276814
+  },
+  "etapes_objets_identiques": {
+   "bandes_surfaces_image": 348,
+   "bandes": 348
+  }
+ },
+ "reseau_stereo_non_entraine_validation": {
+  "parametres": 37160,
+  "stereobm": 5.71,
+  "reseau": 8.51
+ }
+}

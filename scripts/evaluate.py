@@ -4,7 +4,7 @@ Mode continu : chaque étape repart dès la fin de la précédente ; la qualité
 (toutes les 50 ms) et la réaction est calculée à partir des temps de calcul mesurés
 (``evaluation.continuous_reaction``). Temps de calcul = rectification + détecteur + stéréo + objets, après une étape
 d'échauffement non comptée ; seule la lecture des fichiers est exclue. La rectification comptée est celle des fenêtres
-entières de l'étape (gauche 50 ms, droite 30 ms) : borne haute, un système au fil de l'eau ne rectifiant que les
+entières de l'étape (gauche et droite, 50 ms) : borne haute, un système au fil de l'eau ne rectifiant que les
 événements arrivés depuis l'étape précédente.
 
 Détection (``evaluation.match_objects``, objets tels que la chaîne les forme) : métrique plusieurs-à-un, un-à-un et
@@ -25,17 +25,15 @@ Usage :
 
 from __future__ import annotations
 
-from common import MASKS, MODELS, SPLITS, active, mos_gt, open_seq, save_json, since  # en premier : variables OpenMP
+from common import MASKS, MODEL, SPLITS, active, mos_gt, open_seq, save_json  # en premier : variables OpenMP
 
 import argparse
-import time
 
 import numpy as np
 
 from evstereo.evaluation import (block_bootstrap, continuous_reaction, delay_summary, first_detection_delays,
                                  hull_mask, match_objects, mos_targets, object_scores, region_contour, timing_stats,
                                  track_step)
-from evstereo.io_dsec import rectify
 from evstereo.learned import ROWS, LearnedConfig, LearnedStereoPipeline
 
 SPEED_BINS = (0, 30, 70, np.inf)         # vitesse apparente (px/s) : tertiles de la validation, arrondis
@@ -54,21 +52,16 @@ def run(seq: str, lo: float, hi: float, a) -> dict:
     allm = sorted((MASKS / seq).glob("*.png"))
     masks = [f for f in allm[int(lo * len(allm)):int(hi * len(allm))] if int(f.stem) + 1 < len(sq.ts)][:a.n or None]
     t1 = int(sq.ts[int(masks[0].stem) + 1])                      # échauffement, non compté
-    ev50, evl, evs, _ = sq.step_inputs(t1, cfg)
-    pipe.step(ev50, evl, evs, t1)
+    pipe.step(*sq.step_inputs(t1, cfg)[0])
     lat, stages, rect, cnt, frac_q, frac_m, n_obj = [], {}, [], [], [], [], []
     suivi, vitesses, jf = {}, [], []
     for n, f in enumerate(masks):
         t1 = int(sq.ts[int(f.stem) + 1])
-        raw50, rawr = sq.slicers["left"].get(t1 - 50000, t1), sq.slicers["right"].get(t1 - cfg.stereo_us, t1)
-        tic = time.perf_counter()                                # rectification des deux fenêtres de l'étape
-        ev50, evr = rectify(raw50, sq.maps["left"]), rectify(rawr, sq.maps["right"])
-        rect.append(1000 * (time.perf_counter() - tic))
-        evl = since(ev50, t1 - 10000)
-        old50 = sq.events("left", t1 - 150000, t1 - 100000)      # déjà rectifiés 100 ms plus tôt
-        act = active(evl)
+        inputs, ms = sq.step_inputs(t1, cfg)
+        rect.append(ms)
+        act = active(inputs[1])
         z = mos_targets(dict(gt=mos_gt(f), act=act))
-        r = pipe.step(ev50, evl, (since(ev50, t1 - cfg.stereo_us), evr), t1, old50)
+        r = pipe.step(*inputs)
         lat.append(rect[-1] + sum(r.times_ms.values()))
         for k, v in r.times_ms.items():
             stages.setdefault(k, []).append(v)
@@ -129,7 +122,7 @@ def limit_cores(n: int) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=list(SPLITS), required=True)
-    ap.add_argument("--model", default=str(MODELS / "unet_mos_EP_12seq.pt"))
+    ap.add_argument("--model", default=str(MODEL))
     ap.add_argument("--n", type=int, default=0, help="étapes au plus par séquence (0 = toutes)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--fp32", action="store_true", help="réseau non quantifié (défaut : INT8, scripts/quantize_int8.py)")

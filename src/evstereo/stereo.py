@@ -74,9 +74,11 @@ def match_bm_strips(evl: Events, evr: Events, t_ref_us: int, moving: np.ndarray,
     """Disparité (H, W), 0 = inconnue, sur les pixels de ``moving`` : StereoBM (OpenCV) sur les surfaces temporelles
     (uint8) des deux vues, calculé sur la boîte de chaque groupe de pixels (même regroupement que
     ``detect_objects``), élargie de ``d_max`` à gauche (recherche le long de la ligne) et d'un demi-bloc autour.
+    L'image est complétée de colonnes vides à gauche : sans elles, StereoBM ne mesure rien dans les
+    ``d_max`` + ``block`` // 2 premières colonnes. Une disparité supérieure à l'abscisse du pixel est effacée : le
+    point correspondant serait hors de l'image droite.
     Sans test d'unicité ni de texture : la disparité de l'objet est le mode de ses pixels (``detect_objects``).
-    Sur les pixels du masque, disparités valides (> 0) identiques au calcul sur l'image entière (validation, 351 instants :
-    ``scripts/bench_stereo.py``) ; seules diffèrent les valeurs ≤ 0, inconnues, là où StereoBM ne mesure rien."""
+    Mêmes objets 3D que le calcul sur l'image entière (``scripts/bench_stereo.py``)."""
     out = np.zeros(moving.shape, np.float32)
     if not moving.any():
         return out
@@ -84,23 +86,19 @@ def match_bm_strips(evl: Events, evr: Events, t_ref_us: int, moving: np.ndarray,
     bm.setUniquenessRatio(0); bm.setTextureThreshold(0); bm.setSpeckleWindowSize(0)
     k = np.ones((dilate_px, dilate_px), np.uint8)
     n, _, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(moving.astype(np.uint8), k), connectivity=8)
-    h, w = moving.shape
     pad = block // 2 + 5
-    boxes, region = [], np.zeros((h, w), np.bool_)
-    for i in range(1, n):
-        x, y, bw, bh = st[i, :4]
-        y0, y1, x0, x1 = max(0, y - pad), min(h, y + bh + pad), max(0, x - d_max - pad), min(w, x + bw + pad)
-        y1, x1 = max(y1, min(h, y0 + block + 1)), max(x1, min(w, x0 + d_max + block))   # objet au bord de l'image :
-        y0, x0 = min(y0, y1 - block - 1), min(x0, x1 - d_max - block)                 # StereoBM (OpenCV 5.1) rend
-        # des valeurs arbitraires (mémoire non écrite) si la bande a entre d_max et d_max + block − 2 colonnes
-        boxes.append((x, y, bw, bh, y0, y1, x0, x1))
-        region[y0:y1, x0:x1] = True
+    left = d_max + pad                                     # marge vide à gauche ; ``pad`` sur les autres côtés
+    boxes, region = [tuple(b) for b in st[1:n, :4]], np.zeros(moving.shape, np.bool_)
+    for x, y, bw, bh in boxes:
+        region[max(0, y - pad):y + bh + pad, max(0, x - left):x + bw + pad] = True
     # surfaces temporelles seulement sur les bandes lues (mêmes valeurs qu'en image entière)
-    tl = _ts_u8_region(evl.x, evl.y, evl.t, region, float(t_ref_us), float(tau_us))
-    tr = _ts_u8_region(evr.x, evr.y, evr.t, region, float(t_ref_us), float(tau_us))
-    for x, y, bw, bh, y0, y1, x0, x1 in boxes:
-        d = bm.compute(tl[y0:y1, x0:x1], tr[y0:y1, x0:x1]).astype(np.float32) / 16
+    tl, tr = (cv2.copyMakeBorder(_ts_u8_region(e.x, e.y, e.t, region, float(t_ref_us), float(tau_us)),
+                                 pad, pad, left, pad, cv2.BORDER_CONSTANT, value=0) for e in (evl, evr))
+    for x, y, bw, bh in boxes:
+        strip = (slice(y, y + bh + 2 * pad), slice(x, x + left + bw + pad))      # repère de l'image complétée
+        d = bm.compute(tl[strip], tr[strip])[pad:pad + bh, left:left + bw].astype(np.float32) / 16
+        d[d > np.arange(x, x + bw)] = 0
         sl = (slice(y, y + bh), slice(x, x + bw))
-        out[sl] = np.maximum(out[sl], d[y - y0:y - y0 + bh, x - x0:x - x0 + bw])
+        out[sl] = np.maximum(out[sl], d)
     out[~moving] = 0
     return out

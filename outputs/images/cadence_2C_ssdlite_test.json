@@ -1,0 +1,32 @@
+{
+ "20": {
+  "reaction_moyenne": 41.24440583189287,
+  "reaction_pire": 63.776590101654065,
+  "images_traitees": 1.0
+ },
+ "30": {
+  "reaction_moyenne": 32.903884260427596,
+  "reaction_pire": 48.96654322154872,
+  "images_traitees": 1.0
+ },
+ "60": {
+  "reaction_moyenne": 28.680377403188324,
+  "reaction_pire": 43.21301535079182,
+  "images_traitees": 0.9738562091503268
+ },
+ "120": {
+  "reaction_moyenne": 28.980751741900118,
+  "reaction_pire": 41.76320001331878,
+  "images_traitees": 0.5138669349044402
+ },
+ "240": {
+  "reaction_moyenne": 26.906740230400786,
+  "reaction_pire": 39.379193434360054,
+  "images_traitees": 0.2569334674522201
+ },
+ "1000": {
+  "reaction_moyenne": 25.31205992448596,
+  "reaction_pire": 37.64817044293995,
+  "images_traitees": 0.06166580444904294
+ }
+}

@@ -11,12 +11,13 @@ import numpy as np
 import torch
 
 from evstereo.io_dsec import Camera, Events
-from evstereo.learned import ROWS, LearnedConfig, LearnedStereoPipeline, UNet
+from evstereo.learned import ROWS, LearnedConfig, LearnedStereoPipeline, UNet, voxel
 
 DATA = Path(__file__).resolve().parent / "data" / "learned_chain.npz"
 CAM, B = Camera(560.0, 560.0, 320.0, 240.0), 0.6
 T0 = 1_000_000                       # instant de la première étape (µs) ; étapes espacées de 100 ms
-CFG = dict(threshold=0.8, min_px=20, min_disp=5, min_peak=0.99)   # réseau non entraîné : seuils plus hauts
+CFG = dict(threshold=0.8, min_px=20, min_disp=5, min_peak=0.99,    # réseau non entraîné : seuils plus hauts
+           d_max=80)                                               # plage de l'instantané
 
 
 def make_model(path: Path) -> Path:
@@ -150,15 +151,26 @@ def test_past_grid_closest_to_100ms(tmp_path):
     assert np.array_equal(pipe.probability(ev_b, T0 + 100_000, ev50_old=ev_a), p)
 
 
-def test_stereo_measures_nothing_at_left_border():
-    """Limite connue : StereoBM ne mesure rien dans les d_max + bloc // 2 premières colonnes, même sur une vraie
-    disparité ; un objet qui y est tout entier n'a donc aucune disparité et la règle des 5 l'écarte."""
+def shifted_pair(disp: float) -> tuple[Events, Events]:
+    """Texture aléatoire vue par les deux caméras, à une seule disparité."""
+    rng = np.random.default_rng(2)
+    n = 60_000
+    x, y = rng.uniform(0, 639, n).astype(np.float32), rng.uniform(0, 479, n).astype(np.float32)
+    t, p = np.sort(rng.integers(T0 - 30000, T0, n)).astype(np.int64), np.ones(n, np.uint8)
+    ok = x >= disp
+    return Events(x, y, t, p), Events(x[ok] - np.float32(disp), y[ok], t[ok], p[ok])
+
+
+def test_stereo_at_left_border_and_close_range():
+    """Objet entièrement dans les premières colonnes, puis objet très proche (140 px, environ 2,5 m) : disparité
+    retrouvée. Aucune disparité ne dépasse l'abscisse du pixel (le point serait hors de l'image droite)."""
     from evstereo.stereo import match_bm_strips
-    _, evl, evr, t1 = scene(0)
-    moving = np.zeros((480, 640), bool)
-    moving[160:250, 0:150] = True
-    d = match_bm_strips(evl, evr, t1, moving, tau_us=10000)
-    assert not (d[:, :79] > 0).any() and (d[160:250, 100:150] > 0).any()
+    for disp, x0, x1 in ((12.0, 25, 70), (140.0, 300, 400)):
+        moving = np.zeros((480, 640), bool)
+        moving[160:250, x0:x1] = True
+        d = match_bm_strips(*shifted_pair(disp), T0, moving)
+        assert (np.abs(d[moving] - disp) <= 1).mean() > 0.9
+        assert (d <= np.arange(640)).all()
 
 
 def test_moving_query_with_min_peak(tmp_path):
@@ -184,10 +196,10 @@ def test_network_reads_only_lower_rows(tmp_path):
 
 def test_default_config():
     c = LearnedConfig()
-    assert (c.threshold, c.min_px, c.min_peak, c.min_disp) == (0.3, 20, 0.95, 5)
+    assert (c.threshold, c.min_px, c.min_peak, c.min_disp) == (0.3, 20, 0.99, 5)
     assert (c.max_height_m, c.min_obj_disp) == (4.0, 4.0)
     assert (c.row0, c.stereo_us, c.bm_block) == (60, 30000, 19)
-    assert (c.d_max, c.dilate_px) == (80, 7)
+    assert (c.d_max, c.dilate_px) == (160, 7)
 
 
 def test_bm_strips_finds_object_disparity():
@@ -213,7 +225,7 @@ def test_bm_strips_at_image_corners():
 
 
 def test_bm_strips_near_left_border_stay_in_range():
-    """Objet près du bord gauche (bande de 80 à 97 colonnes avant correction) : disparités dans [0, d_max[, les
+    """Objet près du bord gauche, sur une bande étroite : disparités dans [0, d_max[, les
     mêmes d'un appel à l'autre (StereoBM rendait alors des valeurs arbitraires)."""
     from evstereo.stereo import match_bm_strips
     rng = np.random.default_rng(1)
@@ -221,10 +233,10 @@ def test_bm_strips_near_left_border_stay_in_range():
     ev = Events(rng.uniform(0, 639, n).astype(np.float32), rng.uniform(0, 479, n).astype(np.float32),
                 np.sort(rng.integers(T0 - 30000, T0, n)).astype(np.int64), np.ones(n, np.uint8))
     moving = np.zeros((480, 640), bool)
-    moving[220:250, 45:65] = True                                       # bande initiale de 79 + … colonnes
+    moving[220:250, 45:65] = True
     outs = [match_bm_strips(ev, ev, T0, moving) for _ in range(5)]
     assert all(np.array_equal(o, outs[0]) for o in outs)
-    assert outs[0].min() >= 0 and outs[0].max() < 80
+    assert outs[0].min() >= 0 and outs[0].max() < 160
 
 
 def test_time_surface_on_region_matches_full_image():
@@ -240,3 +252,17 @@ def test_time_surface_on_region_matches_full_image():
     full = (time_surface(ev, 30000, 30000.0) * 255).astype(np.uint8)
     part = _ts_u8_region(ev.x, ev.y, ev.t, region, 30000.0, 30000.0)
     assert np.array_equal(part[region], full[region]) and not part[~region].any()
+
+
+def test_two_camera_network_reads_the_right_grid(tmp_path):
+    """Réseau à 15 canaux : grilles gauche, gauche d'il y a 100 ms, droite, dans cet ordre, sur les lignes lues."""
+    torch.manual_seed(0)
+    path = tmp_path / "net15.pt"
+    torch.save(UNet(15).state_dict(), path)
+    pipe = LearnedStereoPipeline(path, CAM, B)
+    ev_a, ev_b = scene(0)[0], scene(1)[0]
+    t, r0, nr = T0 + 100_000, pipe.cfg.row0, 220 - pipe.cfg.row0
+    p = pipe.probability(ev_b, t, ev50_old=ev_a, ev50_right=ev_a)
+    for c, ev, t_ref in ((0, ev_b, t), (5, ev_a, T0), (10, ev_a, t)):
+        assert np.array_equal(pipe._x[0, c:c + 5, :nr], voxel(ev, t_ref)[:, r0:])
+    assert not np.array_equal(p, LearnedStereoPipeline(path, CAM, B).probability(ev_b, t, ev50_old=ev_a, ev50_right=ev_b))

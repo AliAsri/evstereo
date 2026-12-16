@@ -37,7 +37,7 @@ import os
 import time
 from pathlib import Path
 
-from common import DATA, MASKS, MODELS, SPLITS, mos_gt, save_json  # en premier : variables OpenMP
+from common import DATA, MASKS, MODEL, MODELS, SPLITS, mos_gt, save_json  # en premier : variables OpenMP
 
 import cv2
 import numpy as np
@@ -242,23 +242,18 @@ def run(seq: str, lo: float, hi: float, det_name: str) -> dict:
 
 def run_events(seq: str, masks: list) -> list:
     """Chaîne événementielle (INT8, configuration de evaluate.py), objets réduits à leurs boîtes."""
-    from common import open_seq, since
-    from evstereo.io_dsec import rectify
+    from common import open_seq
     from evstereo.learned import LearnedConfig, LearnedStereoPipeline
     sq, cfg = open_seq(seq), LearnedConfig()
-    model = str(MODELS / "unet_mos_EP_12seq.pt")
+    model = str(MODEL)
     pipe = LearnedStereoPipeline(model, sq.cam, sq.B, cfg, engine="openvino", ov_model=model.replace(".pt", "_int8.xml"))
     t1 = int(sq.ts[int(masks[0].stem) + 1])
-    pipe.step(*sq.step_inputs(t1, cfg)[:3], t1)
+    pipe.step(*sq.step_inputs(t1, cfg)[0])
     steps = []
     for f in masks:
         t1 = int(sq.ts[int(f.stem) + 1])
-        raw50, rawr = sq.slicers["left"].get(t1 - 50000, t1), sq.slicers["right"].get(t1 - cfg.stereo_us, t1)
-        tic = time.perf_counter()
-        ev50, evr = rectify(raw50, sq.maps["left"]), rectify(rawr, sq.maps["right"])
-        rect = 1000 * (time.perf_counter() - tic)
-        r = pipe.step(ev50, since(ev50, t1 - 10000), (since(ev50, t1 - cfg.stereo_us), evr), t1,
-                      sq.events("left", t1 - 150000, t1 - 100000))
+        inputs, rect = sq.step_inputs(t1, cfg)
+        r = pipe.step(*inputs)
         boxes = []
         for o in r.objects:
             ys, xs = np.nonzero(o.mask[:ROWS])

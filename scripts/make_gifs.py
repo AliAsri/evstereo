@@ -9,14 +9,13 @@ Le temps affiché est le calcul de l'étape mesuré dans ce script, rectificatio
 sur les sorties de la chaîne).
 
 Usage :
-    python scripts/make_gifs.py --seq zurich_city_13_a --out outputs/gif/continu_13_a_jour.gif
-    python scripts/make_gifs.py --seq zurich_city_09_e --gt --out outputs/gif/continu_09_e_nuit.gif
-    python scripts/make_gifs.py --seq zurich_city_09_e --gt --scale 0.5 --out outputs/gif/continu_09_e_nuit_leger.gif
+    python scripts/make_gifs.py --seq zurich_city_13_a --out outputs/gif/chaine_13_a.gif
+    python scripts/make_gifs.py --seq zurich_city_09_e --gt --out outputs/gif/chaine_09_e.gif
 """
 
 from __future__ import annotations
 
-from common import MASKS, MODELS, gt_depth, lidar_index, mos_gt, open_seq  # en premier
+from common import MASKS, MODEL, gt_depth, lidar_index, mos_gt, open_seq  # en premier
 
 import argparse
 from pathlib import Path
@@ -163,7 +162,7 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=160, help="nombre d'étapes (160 = 8 s)")
     ap.add_argument("--start", type=int, default=None, help="première étape (défaut : extrait le plus actif)")
     ap.add_argument("--scale", type=float, default=0.6)
-    ap.add_argument("--model", default=str(MODELS / "unet_mos_EP_12seq.pt"))
+    ap.add_argument("--model", default=str(MODEL))
     ap.add_argument("--fp32", action="store_true", help="réseau non quantifié (défaut : INT8, scripts/quantize_int8.py)")
     ap.add_argument("--out", required=True, help="fichier .gif ou .webp")
     a = ap.parse_args()
@@ -180,14 +179,14 @@ def main() -> None:
     PW, PH = int(WIDTH * a.scale), int(HEIGHT * a.scale)
 
     t_first = int(ts[int(masks[0].stem) + 1])
-    ev50, evl, evs, _ = sq.step_inputs(t_first, cfg)             # échauffement (compilation numba), non montré
-    pipe.step(ev50, evl, evs, t_first)
+    pipe.step(*sq.step_inputs(t_first, cfg)[0])                  # échauffement (compilation numba), non montré
     frames = []
     for n, f in enumerate(masks):
         t1 = int(ts[int(f.stem) + 1])
-        (ev50, evl, evs, old), rect = sq.timed_inputs(t1, cfg)
+        inputs, rect = sq.step_inputs(t1, cfg)
+        evl = inputs[1]
         gt = mos_gt(f)
-        r = pipe.step(ev50, evl, evs, t1, old)
+        r = pipe.step(*inputs)
         T = r.times_ms
         total = rect + sum(T.values())
         gray = events_gray(evl)

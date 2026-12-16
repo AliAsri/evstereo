@@ -15,7 +15,7 @@ ap.add_argument("--out", required=True)
 a_ = ap.parse_args()
 SEQS = ["zurich_city_04_e", "zurich_city_09_b"]
 load = lambda f: [np.asarray(json.loads((OUTPUTS / f).read_text("utf-8"))[s]["comptes_par_etape"], float)[:, :4] for s in SEQS]
-ref = load("validation_int8_bandes.json")
+ref = load("validation_2C.json")
 
 
 def scores(c):
@@ -25,7 +25,7 @@ def scores(c):
 
 out = {}
 for nom in ["sans_hauteur", "sans_3d"]:
-    var = load(f"ablation/val_{nom}.json")
+    var = load(f"ablation/val_2C_{nom}.json")
     rng = np.random.default_rng(0)
     ta, tb = np.zeros((2000, 4)), np.zeros((2000, 4))
     for a, b in zip(ref, var):

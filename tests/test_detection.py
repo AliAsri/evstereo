@@ -40,7 +40,7 @@ def test_min_disp():
 def test_object_at_disparity_limit_is_flagged():
     cam, B = Camera(500.0, 500.0, 320.0, 240.0), 0.5
     moving = np.zeros((480, 640), bool); moving[100:120, 100:120] = True
-    for d, flagged in ((74.0, False), (77.0, True)):                         # plage cherchée : 0 à 79 px
+    for d, flagged in ((154.0, False), (157.0, True)):                       # plage cherchée : 0 à 159 px
         obj, = detect_objects(moving, np.where(moving, d, 0).astype(np.float32), cam, B)
         assert obj.at_limit == flagged
 

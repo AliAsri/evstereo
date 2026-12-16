@@ -85,3 +85,17 @@ l'image : la réaction tend vers environ 1,5 fois le calcul. YOLO11n reste plus 
 
 Les petites variations non monotones (30 i/s moins bon que 20 i/s) viennent du calage entre la période de la
 caméra et le temps de calcul.
+
+## Mise à jour : chaîne à deux caméras (16/12/2026)
+
+La chaîne a changé (`outputs/protocole_role_stereo.md`). Les boîtes des détecteurs sur images sont celles de la mesure du 11/12 ;
+leurs temps sont remesurés sans le filtre de mouvement écarté, YOLO11n dans la même session que la chaîne (`outputs/temps_2C.json`).
+
+| Méthode | Test : F1 | Test : réaction moy. (cas défavorable) | 13_b : F1 ; réaction |
+|---|---|---|---|
+| Événements (chaîne à deux caméras) | 37,7 % | **35 (57) ms** | 38,1 % ; 35 ms |
+| YOLO11n, 20 images/s | **53,3 %** | 57 (80) ms | 41,8 % ; 57 ms |
+| SSDLite, 20 images/s | 8,9 % (sans filtre) | 41 (64) ms | 5,4 % ; 40 ms |
+
+Cadence simulée, YOLO11n en test : 57 / 53 / 57 / 53 / 51 / 49 ms à 20 / 30 / 60 / 120 / 240 / 1 000 images/s
+(`outputs/images/cadence_2C_*.json`). Les deux tableaux précédents concernent l'ancienne chaîne.

@@ -34,13 +34,18 @@ def test_voxel_matches_reference():
     assert np.allclose(voxel(ev, 1_000_000), _voxel_reference(ev, 1_000_000), atol=1e-12)
 
 
-def test_voxel_bands_give_identical_grids():
-    """Le découpage en bandes de lignes (une par fil) ne change pas un seul bit de la grille."""
+def test_voxel_same_grid_for_any_thread_count():
+    """Ni le nombre de volumes (un par fil), ni la limitation aux lignes ≥ ``row0``, ni un appel précédent ne changent
+    un seul bit de la grille."""
     ev = _events(20000, 1_000_000, seed=3)
-    args = (ev.x, ev.y, ev.t, ev.p, np.int64(1_000_000), 5, 50000.0, 440, H2, W2)
-    ref = _voxel_kernel(*args, 1)
-    for n_bands in (7, 12, H2):
-        assert np.array_equal(_voxel_kernel(*args, n_bands).view(np.uint32), ref.view(np.uint32))
+    part = lambda n, row0=0: np.zeros((n, H2 - row0, W2, 5), np.int32)  # noqa: E731
+    args = (ev.x, ev.y, ev.t, ev.p, np.int64(1_000_000), 50000, 440)
+    ref = _voxel_kernel(*args, 0, part(1))
+    for n in (2, 3, 7):
+        work = part(n)
+        for _ in range(2):
+            assert np.array_equal(_voxel_kernel(*args, 0, work), ref)
+    assert np.array_equal(voxel(ev, 1_000_000, row0=60), ref[:, 60:])
 
 
 def test_learned_chain_runs(tmp_path):

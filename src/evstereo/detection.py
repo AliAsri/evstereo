@@ -16,7 +16,7 @@ import numpy as np
 from .io_dsec import Camera
 
 DILATE_PX = 7   # côté (px) du carré de dilatation qui regroupe les pixels signalés en objets
-D_MAX = 80      # disparités cherchées par la stéréo : 0 à D_MAX − 1 (px)
+D_MAX = 160     # disparités cherchées par la stéréo : 0 à D_MAX − 1 (px), soit des objets à 2,2 m ou plus
 
 
 def mode_disparity(d: np.ndarray) -> float:
