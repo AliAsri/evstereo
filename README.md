@@ -89,7 +89,8 @@ validation, l'INT8 lui fait gagner environ 5 ms de réaction.
 ### Limites connues
 
 - Près d'un tiers des objets qui apparaissent ne sont jamais détectés (42 % de nuit) ; de jour, le rappel baisse pour
-  les objets rapides dans l'image.
+  les objets rapides dans l'image. Les objets qui apparaissent sont aussi trouvés plus tard qu'avec la version à une
+  caméra : 29 % en 50 ms au plus, contre 44 % (63 objets, test).
 - La chaîne signale les pixels actifs des objets, pas leur forme complète (IoU pixel 34,5 %).
 - Disparités cherchées de 0 à 159 px : un objet à moins d'environ 2,2 m ne peut pas être placé. Un objet mesuré dans
   les 5 derniers pixels de la plage est signalé (`Object3D.at_limit`, « ≤ » devant sa distance dans les animations) ; un
