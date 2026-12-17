@@ -1,0 +1,689 @@
+{
+ "note": "Mesures du 17/12/2026, médianes de trois passages alternés, en ms. Pour YOLO, reaction_pire = p95 pour une apparition à un instant quelconque, comparable à reaction_p95 de la chaîne. yolo480 : entrée 480 x 640, validation seulement. nouveau = 13_b. L'alerte et le couple chaîne/YOLO viennent de deux sessions.",
+ "chaine_et_yolo": {
+  "test": {
+   "chaine": {
+    "calcul": 24.78,
+    "reaction_moyenne": 37.88,
+    "reaction_p95": 53.52,
+    "reaction_pire": 60.79,
+    "passages": [
+     37.88,
+     37.56,
+     37.96
+    ],
+    "postes": {
+     "rectification": 3.4,
+     "detecteur": 10.97,
+     "stereo": 8.92,
+     "objets": 1.43
+    },
+    "sequences": {
+     "zurich_city_13_a": {
+      "moyenne": 24.35,
+      "p95": 29.0,
+      "reaction_moyenne": 37.09,
+      "reaction_p95": 51.59,
+      "reaction_pire": 57.94
+     },
+     "zurich_city_09_e": {
+      "moyenne": 24.94,
+      "p95": 30.97,
+      "reaction_moyenne": 38.15,
+      "reaction_p95": 53.89,
+      "reaction_pire": 61.39
+     }
+    }
+   },
+   "yolo": {
+    "calcul": 25.09,
+    "calcul_p95": 28.13,
+    "passages": [
+     50.48,
+     49.82,
+     50.12
+    ],
+    "sequences": {
+     "zurich_city_13_a": {
+      "calcul": 24.94,
+      "calcul_p95": 28.28,
+      "reaction_moyenne": 49.9,
+      "reaction_pire": 72.46
+     },
+     "zurich_city_09_e": {
+      "calcul": 25.16,
+      "calcul_p95": 28.02,
+      "reaction_moyenne": 50.28,
+      "reaction_pire": 72.65
+     },
+     "total": {
+      "calcul": 25.09,
+      "calcul_p95": 28.13,
+      "reaction_moyenne": 50.12,
+      "reaction_pire": 72.59
+     }
+    },
+    "cadence": {
+     "20": {
+      "reaction_moyenne": 50.12,
+      "reaction_pire": 72.59,
+      "images_traitees": 1.0
+     },
+     "30": {
+      "reaction_moyenne": 42.12,
+      "reaction_pire": 56.91,
+      "images_traitees": 1.0
+     },
+     "60": {
+      "reaction_moyenne": 46.3,
+      "reaction_pire": 61.42,
+      "images_traitees": 0.66
+     },
+     "120": {
+      "reaction_moyenne": 42.2,
+      "reaction_pire": 54.97,
+      "images_traitees": 0.33
+     },
+     "240": {
+      "reaction_moyenne": 40.13,
+      "reaction_pire": 52.03,
+      "images_traitees": 0.17
+     },
+     "1000": {
+      "reaction_moyenne": 38.54,
+      "reaction_pire": 50.06,
+      "images_traitees": 0.04
+     }
+    }
+   }
+  },
+  "nouveau": {
+   "chaine": {
+    "calcul": 23.73,
+    "reaction_moyenne": 36.67,
+    "reaction_p95": 52.92,
+    "reaction_pire": 60.01,
+    "passages": [
+     36.67,
+     36.36,
+     36.78
+    ],
+    "postes": {
+     "rectification": 3.78,
+     "detecteur": 10.76,
+     "stereo": 7.84,
+     "objets": 1.3
+    },
+    "sequences": {
+     "zurich_city_13_b": {
+      "moyenne": 23.73,
+      "p95": 30.13,
+      "reaction_moyenne": 36.67,
+      "reaction_p95": 52.92,
+      "reaction_pire": 60.01
+     }
+    }
+   },
+   "yolo": {
+    "calcul": 24.97,
+    "calcul_p95": 27.35,
+    "passages": [
+     49.98,
+     50.04,
+     50.69
+    ],
+    "sequences": {
+     "zurich_city_13_b": {
+      "calcul": 24.97,
+      "calcul_p95": 27.35,
+      "reaction_moyenne": 50.04,
+      "reaction_pire": 72.58
+     },
+     "total": {
+      "calcul": 24.97,
+      "calcul_p95": 27.35,
+      "reaction_moyenne": 50.04,
+      "reaction_pire": 72.58
+     }
+    },
+    "cadence": {
+     "20": {
+      "reaction_moyenne": 50.04,
+      "reaction_pire": 72.58,
+      "images_traitees": 1.0
+     },
+     "30": {
+      "reaction_moyenne": 41.99,
+      "reaction_pire": 57.01,
+      "images_traitees": 1.0
+     },
+     "60": {
+      "reaction_moyenne": 46.13,
+      "reaction_pire": 61.33,
+      "images_traitees": 0.67
+     },
+     "120": {
+      "reaction_moyenne": 41.95,
+      "reaction_pire": 54.81,
+      "images_traitees": 0.33
+     },
+     "240": {
+      "reaction_moyenne": 39.78,
+      "reaction_pire": 51.73,
+      "images_traitees": 0.17
+     },
+     "1000": {
+      "reaction_moyenne": 38.17,
+      "reaction_pire": 49.9,
+      "images_traitees": 0.04
+     }
+    }
+   }
+  },
+  "val": {
+   "chaine": {
+    "calcul": 24.79,
+    "reaction_moyenne": 37.6,
+    "reaction_p95": 51.52,
+    "reaction_pire": 58.12,
+    "passages": [
+     37.6,
+     37.41,
+     37.75
+    ],
+    "postes": {
+     "rectification": 3.0,
+     "detecteur": 10.27,
+     "stereo": 10.04,
+     "objets": 1.58
+    },
+    "sequences": {
+     "zurich_city_04_e": {
+      "moyenne": 25.0,
+      "p95": 30.08,
+      "reaction_moyenne": 37.97,
+      "reaction_p95": 52.39,
+      "reaction_pire": 59.6
+     },
+     "zurich_city_09_b": {
+      "moyenne": 24.22,
+      "p95": 26.9,
+      "reaction_moyenne": 36.54,
+      "reaction_p95": 49.15,
+      "reaction_pire": 53.39
+     }
+    }
+   },
+   "yolo": {
+    "calcul": 25.16,
+    "calcul_p95": 31.11,
+    "passages": [
+     49.7,
+     50.13,
+     53.44
+    ],
+    "sequences": {
+     "zurich_city_04_e": {
+      "calcul": 24.9,
+      "calcul_p95": 31.14,
+      "reaction_moyenne": 49.87,
+      "reaction_pire": 72.4
+     },
+     "zurich_city_09_b": {
+      "calcul": 25.91,
+      "calcul_p95": 28.48,
+      "reaction_moyenne": 50.96,
+      "reaction_pire": 73.44
+     },
+     "total": {
+      "calcul": 25.16,
+      "calcul_p95": 31.11,
+      "reaction_moyenne": 50.13,
+      "reaction_pire": 72.68
+     }
+    },
+    "cadence": {
+     "20": {
+      "reaction_moyenne": 50.13,
+      "reaction_pire": 72.68,
+      "images_traitees": 1.0
+     },
+     "30": {
+      "reaction_moyenne": 41.9,
+      "reaction_pire": 56.99,
+      "images_traitees": 1.0
+     },
+     "60": {
+      "reaction_moyenne": 46.39,
+      "reaction_pire": 62.34,
+      "images_traitees": 0.66
+     },
+     "120": {
+      "reaction_moyenne": 42.17,
+      "reaction_pire": 55.85,
+      "images_traitees": 0.33
+     },
+     "240": {
+      "reaction_moyenne": 40.03,
+      "reaction_pire": 53.09,
+      "images_traitees": 0.17
+     },
+     "1000": {
+      "reaction_moyenne": 38.49,
+      "reaction_pire": 51.34,
+      "images_traitees": 0.04
+     }
+    }
+   },
+   "yolo480": {
+    "calcul": 19.33,
+    "calcul_p95": 24.64,
+    "passages": [
+     44.46,
+     44.32,
+     44.12
+    ],
+    "sequences": {
+     "zurich_city_04_e": {
+      "calcul": 19.38,
+      "calcul_p95": 24.94,
+      "reaction_moyenne": 44.34,
+      "reaction_pire": 66.83
+     },
+     "zurich_city_09_b": {
+      "calcul": 19.2,
+      "calcul_p95": 23.89,
+      "reaction_moyenne": 44.24,
+      "reaction_pire": 66.72
+     },
+     "total": {
+      "calcul": 19.33,
+      "calcul_p95": 24.64,
+      "reaction_moyenne": 44.32,
+      "reaction_pire": 66.82
+     }
+    },
+    "cadence": {
+     "20": {
+      "reaction_moyenne": 44.32,
+      "reaction_pire": 66.82,
+      "images_traitees": 1.0
+     },
+     "30": {
+      "reaction_moyenne": 35.99,
+      "reaction_pire": 51.0,
+      "images_traitees": 1.0
+     },
+     "60": {
+      "reaction_moyenne": 37.57,
+      "reaction_pire": 51.05,
+      "images_traitees": 0.86
+     },
+     "120": {
+      "reaction_moyenne": 33.39,
+      "reaction_pire": 45.24,
+      "images_traitees": 0.43
+     },
+     "240": {
+      "reaction_moyenne": 31.28,
+      "reaction_pire": 42.71,
+      "images_traitees": 0.22
+     },
+     "1000": {
+      "reaction_moyenne": 29.64,
+      "reaction_pire": 40.97,
+      "images_traitees": 0.05
+     }
+    }
+   }
+  }
+ },
+ "alerte_avant_distance": {
+  "val": {
+   "calcul_alerte": 15.850175208895932,
+   "calcul_complet": 23.453262395319992,
+   "reaction_alerte_moyenne": 27.817167858251374,
+   "reaction_alerte_p95": 39.84775600846447,
+   "reaction_complet_moyenne": 35.50488149973608,
+   "reaction_complet_p95": 48.40947435970505,
+   "groupes": 576,
+   "objets": 568,
+   "detection_alerte": {
+    "precision": 0.8229166666666666,
+    "rappel": 0.7110778443113772,
+    "f1": 0.7629203431870858
+   },
+   "detection_complet": {
+    "precision": 0.8345070422535211,
+    "rappel": 0.7110778443113772,
+    "f1": 0.7678639637673251
+   }
+  },
+  "test": {
+   "calcul_alerte": 17.20776241621714,
+   "calcul_complet": 23.651261409323347,
+   "reaction_alerte_moyenne": 29.56518039299378,
+   "reaction_alerte_p95": 43.477517108625186,
+   "reaction_complet_moyenne": 36.228156257138224,
+   "reaction_complet_p95": 51.74178988483966,
+   "groupes": 1610,
+   "objets": 1605
+  }
+ },
+ "delai_objets_nouveaux": {
+  "test IoU 0.5 sans morceaux": {
+   "objets": 43,
+   "alerte": {
+    "en_100": 0.0,
+    "en_200": 0.046511627906976744,
+    "en_300": 0.06976744186046512,
+    "en_500": 0.11627906976744186,
+    "jamais": 0.8372093023255814,
+    "mediane": null
+   },
+   "chaine": {
+    "en_100": 0.0,
+    "en_200": 0.046511627906976744,
+    "en_300": 0.06976744186046512,
+    "en_500": 0.11627906976744186,
+    "jamais": 0.8372093023255814,
+    "mediane": null
+   },
+   "yolo": {
+    "en_100": 0.023255813953488372,
+    "en_200": 0.046511627906976744,
+    "en_300": 0.06976744186046512,
+    "en_500": 0.11627906976744186,
+    "jamais": 0.813953488372093,
+    "mediane": null
+   },
+   "ecart_200_alerte": [
+    0.0,
+    -6.976744186046512,
+    6.976744186046512
+   ],
+   "ecart_200_chaine": [
+    0.0,
+    -6.976744186046512,
+    6.976744186046512
+   ]
+  },
+  "test IoU 0.5 tous": {
+   "objets": 70,
+   "alerte": {
+    "en_100": 0.02857142857142857,
+    "en_200": 0.08571428571428572,
+    "en_300": 0.1,
+    "en_500": 0.15714285714285714,
+    "jamais": 0.7714285714285715,
+    "mediane": null
+   },
+   "chaine": {
+    "en_100": 0.02857142857142857,
+    "en_200": 0.08571428571428572,
+    "en_300": 0.1,
+    "en_500": 0.15714285714285714,
+    "jamais": 0.7714285714285715,
+    "mediane": null
+   },
+   "yolo": {
+    "en_100": 0.07142857142857142,
+    "en_200": 0.1,
+    "en_300": 0.11428571428571428,
+    "en_500": 0.14285714285714285,
+    "jamais": 0.8,
+    "mediane": null
+   },
+   "ecart_200_alerte": [
+    -1.4285714285714286,
+    -7.142857142857143,
+    4.285714285714286
+   ],
+   "ecart_200_chaine": [
+    -1.4285714285714286,
+    -7.142857142857143,
+    4.285714285714286
+   ]
+  },
+  "test IoU 0.3 sans morceaux": {
+   "objets": 43,
+   "alerte": {
+    "en_100": 0.046511627906976744,
+    "en_200": 0.06976744186046512,
+    "en_300": 0.11627906976744186,
+    "en_500": 0.18604651162790697,
+    "jamais": 0.7209302325581395,
+    "mediane": null
+   },
+   "chaine": {
+    "en_100": 0.046511627906976744,
+    "en_200": 0.06976744186046512,
+    "en_300": 0.11627906976744186,
+    "en_500": 0.18604651162790697,
+    "jamais": 0.7209302325581395,
+    "mediane": null
+   },
+   "yolo": {
+    "en_100": 0.023255813953488372,
+    "en_200": 0.06976744186046512,
+    "en_300": 0.06976744186046512,
+    "en_500": 0.13953488372093023,
+    "jamais": 0.7906976744186046,
+    "mediane": null
+   },
+   "ecart_200_alerte": [
+    0.0,
+    -9.30232558139535,
+    9.30232558139535
+   ],
+   "ecart_200_chaine": [
+    0.0,
+    -9.30232558139535,
+    9.30232558139535
+   ]
+  },
+  "test IoU 0.3 tous": {
+   "objets": 70,
+   "alerte": {
+    "en_100": 0.1,
+    "en_200": 0.12857142857142856,
+    "en_300": 0.15714285714285714,
+    "en_500": 0.22857142857142856,
+    "jamais": 0.6714285714285714,
+    "mediane": null
+   },
+   "chaine": {
+    "en_100": 0.1,
+    "en_200": 0.12857142857142856,
+    "en_300": 0.15714285714285714,
+    "en_500": 0.22857142857142856,
+    "jamais": 0.6714285714285714,
+    "mediane": null
+   },
+   "yolo": {
+    "en_100": 0.07142857142857142,
+    "en_200": 0.11428571428571428,
+    "en_300": 0.11428571428571428,
+    "en_500": 0.15714285714285714,
+    "jamais": 0.7714285714285715,
+    "mediane": null
+   },
+   "ecart_200_alerte": [
+    1.4285714285714286,
+    -7.142857142857143,
+    10.0
+   ],
+   "ecart_200_chaine": [
+    1.4285714285714286,
+    -7.142857142857143,
+    10.0
+   ]
+  },
+  "val IoU 0.5 sans morceaux": {
+   "objets": 11,
+   "alerte": {
+    "en_100": 0.0,
+    "en_200": 0.0,
+    "en_300": 0.0,
+    "en_500": 0.09090909090909091,
+    "jamais": 0.7272727272727273,
+    "mediane": null
+   },
+   "chaine": {
+    "en_100": 0.0,
+    "en_200": 0.0,
+    "en_300": 0.0,
+    "en_500": 0.09090909090909091,
+    "jamais": 0.7272727272727273,
+    "mediane": null
+   },
+   "yolo": {
+    "en_100": 0.0,
+    "en_200": 0.0,
+    "en_300": 0.0,
+    "en_500": 0.0,
+    "jamais": 0.8181818181818182,
+    "mediane": null
+   },
+   "ecart_200_alerte": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "ecart_200_chaine": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "val IoU 0.5 tous": {
+   "objets": 18,
+   "alerte": {
+    "en_100": 0.0,
+    "en_200": 0.05555555555555555,
+    "en_300": 0.16666666666666666,
+    "en_500": 0.2222222222222222,
+    "jamais": 0.6111111111111112,
+    "mediane": null
+   },
+   "chaine": {
+    "en_100": 0.0,
+    "en_200": 0.05555555555555555,
+    "en_300": 0.16666666666666666,
+    "en_500": 0.2222222222222222,
+    "jamais": 0.6111111111111112,
+    "mediane": null
+   },
+   "yolo": {
+    "en_100": 0.16666666666666666,
+    "en_200": 0.16666666666666666,
+    "en_300": 0.16666666666666666,
+    "en_500": 0.16666666666666666,
+    "jamais": 0.6666666666666666,
+    "mediane": null
+   },
+   "ecart_200_alerte": [
+    -11.11111111111111,
+    -33.333333333333336,
+    11.11111111111111
+   ],
+   "ecart_200_chaine": [
+    -11.11111111111111,
+    -33.333333333333336,
+    11.11111111111111
+   ]
+  },
+  "val IoU 0.3 sans morceaux": {
+   "objets": 11,
+   "alerte": {
+    "en_100": 0.0,
+    "en_200": 0.0,
+    "en_300": 0.09090909090909091,
+    "en_500": 0.2727272727272727,
+    "jamais": 0.6363636363636364,
+    "mediane": null
+   },
+   "chaine": {
+    "en_100": 0.0,
+    "en_200": 0.0,
+    "en_300": 0.09090909090909091,
+    "en_500": 0.2727272727272727,
+    "jamais": 0.6363636363636364,
+    "mediane": null
+   },
+   "yolo": {
+    "en_100": 0.09090909090909091,
+    "en_200": 0.09090909090909091,
+    "en_300": 0.09090909090909091,
+    "en_500": 0.09090909090909091,
+    "jamais": 0.7272727272727273,
+    "mediane": null
+   },
+   "ecart_200_alerte": [
+    -9.090909090909092,
+    -27.272727272727273,
+    0.0
+   ],
+   "ecart_200_chaine": [
+    -9.090909090909092,
+    -27.272727272727273,
+    0.0
+   ]
+  },
+  "val IoU 0.3 tous": {
+   "objets": 18,
+   "alerte": {
+    "en_100": 0.2222222222222222,
+    "en_200": 0.3333333333333333,
+    "en_300": 0.3888888888888889,
+    "en_500": 0.5,
+    "jamais": 0.4444444444444444,
+    "mediane": 379.57
+   },
+   "chaine": {
+    "en_100": 0.2222222222222222,
+    "en_200": 0.3333333333333333,
+    "en_300": 0.3888888888888889,
+    "en_500": 0.5,
+    "jamais": 0.4444444444444444,
+    "mediane": 386.23
+   },
+   "yolo": {
+    "en_100": 0.2222222222222222,
+    "en_200": 0.2222222222222222,
+    "en_300": 0.2222222222222222,
+    "en_500": 0.2222222222222222,
+    "jamais": 0.6111111111111112,
+    "mediane": null
+   },
+   "ecart_200_alerte": [
+    11.11111111111111,
+    -11.11111111111111,
+    33.333333333333336
+   ],
+   "ecart_200_chaine": [
+    11.11111111111111,
+    -11.11111111111111,
+    33.333333333333336
+   ]
+  }
+ },
+ "seconde_camera_graines": {
+  "nouvelles_graines_2_3_4": {
+   "ecart_f1": 3.2,
+   "ic95": [
+    0.2,
+    6.3
+   ]
+  },
+  "cinq_graines": {
+   "temoin": 68.0,
+   "deux_cameras": 70.7,
+   "ecart_f1": 2.7,
+   "ic95": [
+    -0.1,
+    5.6
+   ]
+  }
+ }
+}

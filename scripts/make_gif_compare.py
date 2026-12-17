@@ -8,7 +8,7 @@
 - à droite, les événements des 10 dernières ms et les objets 3D de la chaîne (INT8), avec leur distance.
 
 Contour blanc : vérité DSEC-MOS. Les temps affichés sont ceux de l'étape (calcul, lecture exclue) ; les réactions
-moyennes de l'en-tête sont celles mesurées en test dans une même session (``outputs/temps_2C.json``).
+moyennes de l'en-tête sont celles mesurées en test dans une même session (``outputs/temps_comparaison.json``).
 
     python scripts/make_gif_compare.py --seq zurich_city_13_a --out outputs/gif/comparaison_13_a.gif
 """
@@ -72,20 +72,22 @@ def main() -> None:
     masks = [f for f in sorted((MASKS / a.seq).glob("*.png")) if int(f.stem) + 1 < len(sq.ts)]
     s0 = busiest(masks, a.n) if a.start is None else a.start
     masks = masks[s0:s0 + a.n]
-    read = lambda k: cv2.imread(str(RGB / a.seq / f"{k:06d}.png"))[..., ::-1].copy()  # noqa: E731
+    read = lambda k: cv2.imread(str(RGB / a.seq / f"{k:06d}.png"))  # noqa: E731
     PW, PH = int(WIDTH * a.scale), int(HEIGHT * a.scale)
 
     t_first = int(sq.ts[int(masks[0].stem) + 1])                 # échauffement des deux côtés, non montré
     pipe.step(*sq.step_inputs(t_first, cfg)[0])
-    det(read(int(masks[0].stem) + 1))
+    bgr = read(int(masks[0].stem) + 1)
+    det(bgr[..., ::-1].copy(), bgr)
     frames = []
     for n, f in enumerate(masks):
         k = int(f.stem) + 1                                      # masque i <-> image i + 1 (convention DSEC-MOS)
         t1 = int(sq.ts[k])
         gt = mos_gt(f)
-        rgb = read(k)
+        bgr = read(k)
+        rgb = bgr[..., ::-1].copy()
         tic = time.perf_counter()
-        b, s, c = det(rgb)
+        b, s, c = det(rgb, bgr)
         ms_yolo = 1000 * (time.perf_counter() - tic)
         keep = s >= YOLO_SCORE
         eb, ok = to_event_boxes(b[keep], H)
@@ -104,7 +106,7 @@ def main() -> None:
                                 "vert : objet mobile vrai · orange : faux · Z : distance"), r.objects, a.scale, gt)
         frame = Image.new("RGB", (2 * PW, PH + 80))
         frame.paste(header(2 * PW, [f"{a.seq} — t = {fr((t1 - t_first) / 1e6)} s — même instant, même ordinateur (CPU)",
-                                    "Réaction moyenne en test : caméra classique + YOLO11n 57 ms · événements 35 ms"]), (0, 0))
+                                    "Réaction moyenne en test, même session : caméra classique (20 i/s) + YOLO11n 50 ms · événements 38 ms"]), (0, 0))
         frame.paste(pl, (0, 50))
         frame.paste(pr, (PW, 50))
         frame.paste(footer(2 * PW, f"calcul {fr(ms_yolo, 0)} ms + attente de l'image (0 à 50 ms)",

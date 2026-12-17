@@ -87,6 +87,14 @@ apprentissages (deux graines seulement). Le gain de la deuxième caméra est de 
 61–62 % avec deux caméras) ; de jour elle n'apporte rien de visible, et `14_c` baisse un peu (74–75 % contre 72 %).
 Aucune autre graine ni aucun autre réseau n'est essayé.
 
+### Trois graines de plus (17/12/2026, après coup)
+Écart à la ligne précédente, fait pour vérifier le gain ; la chaîne figée ne change pas. Règle écrite avant : gain confirmé si
+l'écart des graines nouvelles est positif et si l'intervalle sur les 5 graines (tirage des graines et de blocs de 5 s) est
+entièrement au-dessus de 0. Mêmes réglages que pour les deux premières graines.
+- Graines nouvelles (2, 3, 4) : +3,2 points [0,2 ; 6,3].
+- Cinq graines : témoin 68,0 %, deux caméras 70,7 %, écart **+2,7 points [−0,1 ; 5,6]**. L'intervalle touche 0 : **gain non établi**.
+- Par séquence : `09_b` (nuit) +8,5, `14_b` +0,4, `14_c` −0,9.
+
 ## Chaîne figée (16/12/2026, avant la mesure finale)
 Réseau `unet_mos_2C_12seq_int8` (empreinte du fichier .bin : 10ca461e4a4897b5), seuil 0,3, pic 0,99, au moins 20 pixels, choisis sur la
 validation avec la chaîne complète parmi les 75 réglages prévus (`verifications_2026-12-15/reglages_2C.txt`). Le pic retenu
@@ -116,7 +124,7 @@ fichiers ne sont pas ceux à rapporter (mesure avant redémarrage). Écarts appa
   la validation (`profondeur_cause.txt`) : la plage de 160 disparités n'en est pas la cause principale ; la baisse vient avec le
   nouveau réseau, qui retient d'autres objets (54 puis 63 mesurés de nuit). Le mécanisme exact n'est pas établi.
 - **Boîtes (IoU ≥ 0,5)** : test 37,7 % (avant 31,2 ; YOLO11n 53,3) ; `13_b` 38,1 % (avant 29,4 ; YOLO11n 41,8).
-- **C, rappel selon la distance** (proche / moyen / loin) : `04_e` 86 / 62 / 71 % (22, 73, 96 objets) ; `09_e` 67 / 57 / 46 %
+- **C, rappel selon la distance** (proche / moyen / loin) : `04_e` 86 / 62 / 71 % (22, 73, 96 objets) ; `09_e` 67 / 56 / 46 %
   (51, 354, 322). Erreur de profondeur médiane : `04_e` 2,4 / 3,9 / 4,7 % ; `09_e` 5,7 / 8,8 / 18,6 %.
 - **D, priorité, objets mobiles** : classe juste 121/136 (89 %) sur `04_e`, 244/353 (69 %) sur `09_e`. Objet proche annoncé plus
   loin : 0/17 et 2/55. Annoncé proche à tort : 8/25 et 64/117. Un objet proche est donc rarement manqué par la stéréo
@@ -136,7 +144,8 @@ la mesure de qualité, à chaque passage.
 
 - Les 47 ms publiés avaient été mesurés dans une session plus lente : la même ancienne chaîne donne ici 35 ms. **La nouvelle
   chaîne n'est pas plus rapide que l'ancienne** ; le temps de la deuxième caméra est compensé par la grille accélérée.
-- Les temps dépendent de l'état du PC : seuls les écarts dans une même session se comparent. Écart avec YOLO11n : environ 22 ms.
+- Les temps dépendent de l'état du PC : seuls les écarts dans une même session se comparent. Écart avec YOLO11n : environ 22 ms
+  (corrigé le 17/12 : environ 12 ms, 38 contre 50 ms ; l'ancien temps de YOLO11n comptait une copie d'image, voir `temps_comparaison.json`).
 - Piste E, validation, 350 instants : StereoBM 5,7 ms, petit réseau stéréo non entraîné (37 160 paramètres) 8,5 ms, soit 2,8 ms
   de calcul de plus (environ 4 ms de réaction). C'est une borne basse : un réseau précis serait plus grand. Perspective.
 

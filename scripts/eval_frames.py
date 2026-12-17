@@ -142,10 +142,11 @@ class Detector:
         k = batched_nms(b, s, c, 0.55)[:300]
         return b[k].numpy(), s[k].numpy(), c[k].numpy()
 
-    def __call__(self, rgb: np.ndarray):
-        """Boîtes (N, 4) en pixels de l'image couleur, scores, classes ; image RGB uint8."""
+    def __call__(self, rgb: np.ndarray, bgr: np.ndarray):
+        """Boîtes (N, 4) en pixels de l'image couleur, scores, classes. Image uint8 donnée dans les deux ordres de
+        couleurs : YOLO attend du BGR, et une vue inversée lui ferait recopier l'image pendant la mesure."""
         if self.name == "yolo":
-            r = self.m.predict(rgb[..., ::-1], imgsz=640, conf=0.05, device="cpu", verbose=False)[0].boxes
+            r = self.m.predict(bgr, imgsz=640, conf=0.05, device="cpu", verbose=False)[0].boxes
             b, s, c = r.xyxy.numpy(), r.conf.numpy(), r.cls.numpy().astype(int)
         else:
             h, w = rgb.shape[:2]                         # réduction en uint8 avant le réseau (même entrée, plus rapide)
@@ -217,15 +218,17 @@ def run(seq: str, lo: float, hi: float, det_name: str) -> dict:
         steps = run_events(seq, masks)
     else:
         H, det, mot = rect1_to_rect0(seq), Detector(det_name), Motion()
-        read = lambda k: cv2.imread(str(RGB / seq / f"{k:06d}.png"))[..., ::-1].copy()
+        read = lambda k: cv2.imread(str(RGB / seq / f"{k:06d}.png"))
         k0 = int(masks[0].stem) + 1
-        prev = read(k0 - 1)                              # échauffement et image précédente, non comptés
-        mot(prev, det(prev)[0])
+        bgr = read(k0 - 1)                               # échauffement et image précédente, non comptés
+        prev = bgr[..., ::-1].copy()
+        mot(prev, det(prev, bgr)[0])
         for f in masks:
             k = int(f.stem) + 1                          # masque i <-> image i + 1 (convention DSEC-MOS)
-            img = read(k)
+            bgr = read(k)
+            img = bgr[..., ::-1].copy()
             tic = time.perf_counter()
-            b, s, c = det(img)
+            b, s, c = det(img, bgr)
             ms = 1000 * (time.perf_counter() - tic)
             tic = time.perf_counter()
             res = mot(img, b)
